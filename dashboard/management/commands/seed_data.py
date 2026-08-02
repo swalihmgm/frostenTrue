@@ -23,25 +23,26 @@ class Command(BaseCommand):
 
         self.stdout.write('Creating Customer master list matching the UI design...')
         customers_data = [
-            # (Name, Custom ID, Phone, Customer Type)
-            ('Alingal Traders', 'FT-8821', '+91 98765 43210', shops_type),
-            ('Tirur Cold Storage', 'FT-9012', '+91 99955 12345', dist_type),
-            ('Frozen Express', 'FT-8110', '+91 94477 67890', dist_type),
-            ('Malabar Ice Hub', 'FT-7729', '+91 98460 55566', dist_type),
-            ('City Central Mart', 'FT-2201', '+91 85940 33322', shops_type),
-            ('Blue Ocean Seafood', 'FT-3341', '+91 90201 11223', shops_type),
-            ('Crystal Cold Storage', 'FT-4412', '+91 97444 88899', dist_type),
-            ('Hotel Marina', 'FT-5501', '+91 95622 33445', shops_type),
-            ('Deep Sea Logistics', 'FT-6623', '+91 91234 56789', dist_type),
+            # (Name, Custom ID, Phone, Customer Type, Email)
+            ('Alingal Traders', 'FT-8821', '+91 98765 43210', shops_type, 'alingal.traders@email.com'),
+            ('Tirur Cold Storage', 'FT-9012', '+91 99955 12345', dist_type, 'tirur.cold@email.com'),
+            ('Frozen Express', 'FT-8110', '+91 94477 67890', dist_type, 'frozen.express@email.com'),
+            ('Malabar Ice Hub', 'FT-7729', '+91 98460 55566', dist_type, 'malabar.ice@email.com'),
+            ('City Central Mart', 'FT-2201', '+91 85940 33322', shops_type, 'city.central@email.com'),
+            ('Blue Ocean Seafood', 'FT-3341', '+91 90201 11223', shops_type, 'blue.ocean@email.com'),
+            ('Crystal Cold Storage', 'FT-4412', '+91 97444 88899', dist_type, 'crystal.cold@email.com'),
+            ('Hotel Marina', 'FT-5501', '+91 95622 33445', shops_type, 'hotel.marina@email.com'),
+            ('Deep Sea Logistics', 'FT-6623', '+91 91234 56789', dist_type, 'deepsea.log@email.com'),
         ]
 
         customers = {}
-        for name, custom_id, phone, c_type in customers_data:
+        for name, custom_id, phone, c_type, email in customers_data:
             cust = Customer.objects.create(
                 name=name,
                 custom_id=custom_id,
                 phone=phone,
-                customer_type=c_type
+                customer_type=c_type,
+                email=email
             )
             customers[name] = cust
 

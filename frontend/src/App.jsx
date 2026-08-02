@@ -530,6 +530,28 @@ function App() {
   const [sales, setSales] = useState(MOCK_SALES)
   const [expenses, setExpenses] = useState(MOCK_EXPENSES)
   const [customers, setCustomers] = useState(MOCK_CUSTOMERS)
+
+  // Clear mock data if logged in user is a customer for confidentiality
+  useEffect(() => {
+    if (userProfile && userProfile.role === 'customer') {
+      setCustomers([])
+      setSales([])
+      setExpenses([])
+      setTrend30Days([])
+      setRecentActivity([])
+      setMetrics({
+        total_revenue_current_month: 0,
+        total_revenue_previous_month: 0,
+        revenue_growth_percentage: 0,
+        total_expenses_current_month: 0,
+        total_expenses_previous_month: 0,
+        expenses_growth_percentage: 0,
+        budgeted_expenses: 0,
+        total_outstanding_receivables: 0,
+        active_due_customers_count: 0
+      })
+    }
+  }, [userProfile])
   
   // Filtering & searching states
   const [searchQuery, setSearchQuery] = useState('')
@@ -1768,8 +1790,14 @@ function App() {
           <div>
             {/* Overview Header */}
             <section style={{ marginBottom: '32px' }}>
-              <h2 style={{ fontSize: '28px' }}>Operations Overview</h2>
-              <p className="text-on-surface-variant" style={{ fontSize: '14px', marginTop: '4px' }}>Real-time status for your ice supply chain.</p>
+              <h2 style={{ fontSize: '28px' }}>
+                {userProfile?.role === 'customer' ? 'My Account Portal' : 'Operations Overview'}
+              </h2>
+              <p className="text-on-surface-variant" style={{ fontSize: '14px', marginTop: '4px' }}>
+                {userProfile?.role === 'customer' 
+                  ? 'Real-time status of your ice purchases and outstanding dues.' 
+                  : 'Real-time status for your ice supply chain.'}
+              </p>
             </section>
 
             {/* Metrics cards row */}
@@ -1829,105 +1857,117 @@ function App() {
             </section>
 
             {/* Sales Trend Chart */}
-            <section style={{ marginBottom: '32px' }}>
-              <div className="glass-card">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', position: 'relative', zIndex: 10 }}>
-                  <h3>Sales Trend</h3>
-                  <CustomSelect
-                    value={trendRange}
-                    onChange={setTrendRange}
-                    options={['Last Month (Weekly)', 'Last 30 Days (Daily)', 'Last 6 Months', 'Last Year (Monthly)']}
-                    compact
-                  />
-                </div>
-                
-                <div className="chart-container">
-                  <div className="chart-background-icon">
-                    <span className="material-symbols-outlined text-primary">trending_up</span>
+            {userProfile?.role === 'manager' && (
+              <section style={{ marginBottom: '32px' }}>
+                <div className="glass-card">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', position: 'relative', zIndex: 10 }}>
+                    <h3>Sales Trend</h3>
+                    <CustomSelect
+                      value={trendRange}
+                      onChange={setTrendRange}
+                      options={['Last Month (Weekly)', 'Last 30 Days (Daily)', 'Last 6 Months', 'Last Year (Monthly)']}
+                      compact
+                    />
                   </div>
-                  <div className="chart-bars">
+                  
+                  <div className="chart-container">
+                    <div className="chart-background-icon">
+                      <span className="material-symbols-outlined text-primary">trending_up</span>
+                    </div>
+                    <div className="chart-bars">
+                      {(() => {
+                        const currentChartData = getChartData()
+                        const maxVal = Math.max(...currentChartData.map(t => t.amount), 1)
+                        return currentChartData.map((bar, i) => {
+                          const pct = Math.round((bar.amount / maxVal) * 85) + 10
+                          return (
+                            <div key={`${trendRange}-${i}`} className="chart-bar-col">
+                              <div 
+                                className="chart-bar-fill" 
+                                style={{ 
+                                  '--bar-height': `${pct}%`, 
+                                  height: `${pct}%`,
+                                  animationDelay: `${i * 80}ms`
+                                }}
+                              >
+                                <div className="chart-bar-tooltip">{formatCurrency(bar.amount)}</div>
+                              </div>
+                            </div>
+                          )
+                        })
+                      })()}
+                    </div>
+                  </div>
+                  
+                  <div className="chart-labels font-label-md">
                     {(() => {
                       const currentChartData = getChartData()
-                      const maxVal = Math.max(...currentChartData.map(t => t.amount), 1)
-                      return currentChartData.map((bar, i) => {
-                        const pct = Math.round((bar.amount / maxVal) * 85) + 10
-                        return (
-                          <div key={`${trendRange}-${i}`} className="chart-bar-col">
-                            <div 
-                              className="chart-bar-fill" 
-                              style={{ 
-                                '--bar-height': `${pct}%`, 
-                                height: `${pct}%`,
-                                animationDelay: `${i * 80}ms`
-                              }}
-                            >
-                              <div className="chart-bar-tooltip">{formatCurrency(bar.amount)}</div>
-                            </div>
-                          </div>
-                        )
-                      })
+                      return (
+                        <>
+                          <span>{currentChartData[0]?.label || 'Start'}</span>
+                          <span>{currentChartData[Math.floor(currentChartData.length / 2)]?.label || 'Mid'}</span>
+                          <span>{currentChartData[currentChartData.length - 1]?.label || 'End'}</span>
+                        </>
+                      )
                     })()}
                   </div>
                 </div>
-                
-                <div className="chart-labels font-label-md">
-                  {(() => {
-                    const currentChartData = getChartData()
-                    return (
-                      <>
-                        <span>{currentChartData[0]?.label || 'Start'}</span>
-                        <span>{currentChartData[Math.floor(currentChartData.length / 2)]?.label || 'Mid'}</span>
-                        <span>{currentChartData[currentChartData.length - 1]?.label || 'End'}</span>
-                      </>
-                    )
-                  })()}
-                </div>
-              </div>
-            </section>
+              </section>
+            )}
 
             {/* Optimized Recent Logs (Customer, Status, Amount) */}
             <section style={{ marginBottom: '48px' }}>
               <div className="glass-card" style={{ padding: '0', overflow: 'hidden' }}>
                 <div style={{ padding: '24px', borderBottom: '1px solid var(--outline-variant)', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                  <h3>Recent Logs</h3>
-                  <div className="search-input-wrapper">
-                    <span className="material-symbols-outlined">search</span>
-                    <input
-                      type="text"
-                      placeholder="Search customer..."
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                    />
-                  </div>
+                  <h3>{userProfile?.role === 'customer' ? 'Recent Purchases' : 'Recent Logs'}</h3>
+                  {userProfile?.role === 'manager' && (
+                    <div className="search-input-wrapper">
+                      <span className="material-symbols-outlined">search</span>
+                      <input
+                        type="text"
+                        placeholder="Search customer..."
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                      />
+                    </div>
+                  )}
                 </div>
                 
                 <div className="table-container">
                   <table style={{ tableLayout: 'fixed' }}>
                     <thead>
                       <tr>
-                        <th style={{ width: '40%' }}>Customer</th>
-                        <th style={{ width: '30%', textAlign: 'center' }}>Status</th>
+                        <th style={{ width: '40%' }}>{userProfile?.role === 'customer' ? 'Date' : 'Customer'}</th>
+                        <th style={{ width: '30%', textAlign: 'center' }}>{userProfile?.role === 'customer' ? 'Quantity' : 'Status'}</th>
                         <th style={{ width: '30%', textAlign: 'right' }}>Amount</th>
                       </tr>
                     </thead>
                     <tbody>
                       {recentActivity
-                        .filter(act => act.customer_name.toLowerCase().includes(searchQuery.toLowerCase()))
+                        .filter(act => userProfile?.role === 'customer' || act.customer_name.toLowerCase().includes(searchQuery.toLowerCase()))
                         .map((act) => (
                           <tr key={act.id} className="hoverable" onClick={() => {
-                            const foundCust = customers.find(c => c.name === act.customer_name)
-                            if (foundCust) {
-                              setSelectedCustomerId(foundCust.id)
-                              setActiveTab('customers')
+                            if (userProfile?.role === 'manager') {
+                              const foundCust = customers.find(c => c.name === act.customer_name)
+                              if (foundCust) {
+                                setSelectedCustomerId(foundCust.id)
+                                setActiveTab('customers')
+                              }
                             }
                           }}>
                             <td className="truncate" style={{ fontWeight: '500' }}>
-                              {act.customer_name}
+                              {userProfile?.role === 'customer'
+                                ? new Date(act.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+                                : act.customer_name}
                             </td>
                             <td style={{ textAlign: 'center' }}>
-                              <span className={`badge ${act.payment_status === 'Paid' ? 'badge-paid' : act.payment_status === 'Pending' ? 'badge-pending' : 'badge-overdue'}`}>
-                                {act.payment_status}
-                              </span>
+                              {userProfile?.role === 'customer' ? (
+                                <span>{Math.round(act.quantity)} {act.unit_type}</span>
+                              ) : (
+                                <span className={`badge ${act.payment_status === 'Paid' ? 'badge-paid' : act.payment_status === 'Pending' ? 'badge-pending' : 'badge-overdue'}`}>
+                                  {act.payment_status}
+                                </span>
+                              )}
                             </td>
                             <td style={{ textAlign: 'right', fontWeight: '600' }}>
                               {formatCurrency(act.total_amount)}
@@ -1952,35 +1992,43 @@ function App() {
             {/* Sales Explorer Header */}
             <section style={{ marginBottom: '32px', display: 'flex', justifycontent: 'space-between', justifyContent: 'space-between', alignItems: 'end', flexWrap: 'wrap', gap: '16px' }}>
               <div>
-                <p className="font-label-md text-primary" style={{ textTransform: 'uppercase', letterSpacing: '0.15em' }}>Operations Dashboard</p>
-                <h2 style={{ fontSize: '28px' }}>Sales Data Explorer</h2>
+                <p className="font-label-md text-primary" style={{ textTransform: 'uppercase', letterSpacing: '0.15em' }}>
+                  {userProfile?.role === 'customer' ? 'Customer Portal' : 'Operations Dashboard'}
+                </p>
+                <h2 style={{ fontSize: '28px' }}>
+                  {userProfile?.role === 'customer' ? 'My Purchase History' : 'Sales Data Explorer'}
+                </h2>
               </div>
               <div style={{ display: 'flex', gap: '12px' }}>
                 <button className="btn btn-outline" onClick={handleExportCSV}>
                   <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>download</span>
                   Export CSV
                 </button>
-                <button className="btn btn-primary" onClick={() => { setQuickAddTab('sale'); setQuickAddOpen(true); }}>
-                  <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>add</span>
-                  New Invoice
-                </button>
+                {userProfile?.role === 'manager' && (
+                  <button className="btn btn-primary" onClick={() => { setQuickAddTab('sale'); setQuickAddOpen(true); }}>
+                    <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>add</span>
+                    New Invoice
+                  </button>
+                )}
               </div>
             </section>
 
             {/* Filtering Bento Bar */}
-            <section className="filters-grid">
-              <div className="filter-input-group glass-card" style={{ padding: '16px' }}>
-                <label className="filter-label">Customer Search</label>
-                <div className="search-input-wrapper">
-                  <span className="material-symbols-outlined">search</span>
-                  <input
-                    type="text"
-                    placeholder="Search accounts..."
-                    value={salesSearchQuery}
-                    onChange={(e) => setSalesSearchQuery(e.target.value)}
-                  />
+            <section className="filters-grid" style={userProfile?.role === 'customer' ? { gridTemplateColumns: '1fr 1fr' } : {}}>
+              {userProfile?.role === 'manager' && (
+                <div className="filter-input-group glass-card" style={{ padding: '16px' }}>
+                  <label className="filter-label">Customer Search</label>
+                  <div className="search-input-wrapper">
+                    <span className="material-symbols-outlined">search</span>
+                    <input
+                      type="text"
+                      placeholder="Search accounts..."
+                      value={salesSearchQuery}
+                      onChange={(e) => setSalesSearchQuery(e.target.value)}
+                    />
+                  </div>
                 </div>
-              </div>
+              )}
 
               <div className="glass-card" style={{ padding: '16px', display: 'flex', gap: '12px' }}>
                 <div className="filter-input-group" style={{ flex: 1 }}>
@@ -2028,7 +2076,7 @@ function App() {
                       <thead>
                         <tr>
                           <th>Date</th>
-                          <th>Customer</th>
+                          {userProfile?.role === 'manager' && <th>Customer</th>}
                           <th>Item/Qty</th>
                           <th>Total</th>
                           <th>Status</th>
@@ -2040,10 +2088,12 @@ function App() {
                           currentSales.map((sale) => (
                             <tr key={sale.id} className="hoverable">
                               <td>{new Date(sale.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</td>
-                              <td>
-                                <div style={{ fontWeight: '500' }}>{sale.customer_name}</div>
-                                <div className="table-subtitle">{sale.customer_custom_id || 'Retail Cust'}</div>
-                              </td>
+                              {userProfile?.role === 'manager' && (
+                                <td>
+                                  <div style={{ fontWeight: '500' }}>{sale.customer_name}</div>
+                                  <div className="table-subtitle">{sale.customer_custom_id || 'Retail Cust'}</div>
+                                </td>
+                              )}
                               <td>{Math.round(sale.quantity)} {sale.unit_type}</td>
                               <td style={{ fontWeight: '600' }}>{formatCurrency(sale.total_amount)}</td>
                               <td>
@@ -2120,10 +2170,18 @@ function App() {
                               <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>receipt_long</span>
                             </div>
                             <div>
-                              <div style={{ fontWeight: '600', fontSize: '14px', color: 'var(--on-surface)' }}>{sale.customer_name}</div>
+                              <div style={{ fontWeight: '600', fontSize: '14px', color: 'var(--on-surface)' }}>
+                                {userProfile?.role === 'customer' 
+                                  ? `Invoice #${sale.id}`
+                                  : sale.customer_name}
+                              </div>
                               <div style={{ display: 'flex', gap: '6px', alignItems: 'center', marginTop: '2px' }}>
-                                <span className="table-subtitle">{sale.customer_custom_id || 'Retail Cust'}</span>
-                                <span style={{ fontSize: '10px', color: 'var(--outline)' }}>•</span>
+                                {userProfile?.role === 'manager' && (
+                                  <>
+                                    <span className="table-subtitle">{sale.customer_custom_id || 'Retail Cust'}</span>
+                                    <span style={{ fontSize: '10px', color: 'var(--outline)' }}>•</span>
+                                  </>
+                                )}
                                 <span className="table-subtitle">{new Date(sale.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
                               </div>
                             </div>

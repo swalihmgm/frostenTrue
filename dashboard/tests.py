@@ -225,6 +225,10 @@ class DashboardAPITests(APITestCase):
 
     def test_login_and_sale_status_update(self):
         self.client.force_authenticate(user=None)
+        current_user_url = reverse('api-current-user')
+        unauth_resp = self.client.get(current_user_url)
+        self.assertEqual(unauth_resp.status_code, status.HTTP_401_UNAUTHORIZED)
+
         login_url = reverse('api-login')
         login_resp = self.client.post(login_url, {
             'username': 'admin',
@@ -233,6 +237,10 @@ class DashboardAPITests(APITestCase):
         self.assertEqual(login_resp.status_code, status.HTTP_200_OK)
         self.assertEqual(login_resp.data['role'], 'manager')
         self.assertIn('csrftoken', login_resp.cookies)
+
+        auth_user_resp = self.client.get(current_user_url)
+        self.assertEqual(auth_user_resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(auth_user_resp.data['username'], 'admin')
 
         sale_url = reverse('sale-detail', args=[self.sale1.id])
         patch_resp = self.client.patch(sale_url, {'payment_status': 'Paid'}, format='json')

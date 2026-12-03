@@ -426,7 +426,6 @@ class CurrentUserView(APIView):
     """
     API endpoint to retrieve the current logged-in user.
     """
-    authentication_classes = []
     permission_classes = []
 
     def get(self, request):

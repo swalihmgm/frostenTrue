@@ -1,4 +1,6 @@
 from django.shortcuts import render
+from django.utils.decorators import method_decorator
+from django.views.decorators.csrf import ensure_csrf_cookie
 from rest_framework import viewsets, filters, status
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -382,6 +384,7 @@ class QuickAddContextView(APIView):
         }, status=status.HTTP_200_OK)
 
 
+@method_decorator(ensure_csrf_cookie, name='dispatch')
 class LoginView(APIView):
     """
     API endpoint for user login.
@@ -418,6 +421,7 @@ class LogoutView(APIView):
         return Response({'detail': 'Successfully logged out'}, status=status.HTTP_200_OK)
 
 
+@method_decorator(ensure_csrf_cookie, name='dispatch')
 class CurrentUserView(APIView):
     """
     API endpoint to retrieve the current logged-in user.
@@ -437,4 +441,16 @@ class CurrentUserView(APIView):
                 'customer_id': customer_id
             }, status=status.HTTP_200_OK)
         return Response({'detail': 'Not authenticated'}, status=status.HTTP_401_UNAUTHORIZED)
+
+
+class HealthCheckView(APIView):
+    """
+    Lightweight liveness endpoint for keep-alive pings.
+    Intentionally avoids querying the database so serverless DBs stay idle.
+    """
+    authentication_classes = []
+    permission_classes = []
+
+    def get(self, request):
+        return Response({'status': 'ok'}, status=status.HTTP_200_OK)
 

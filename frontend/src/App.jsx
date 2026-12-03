@@ -377,9 +377,46 @@ const InlineUnitSelect = ({ value, onChange }) => {
   )
 }
 
-const API_BASE_URL = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
-  ? ''
-  : 'https://frozen-backend-wze5.onrender.com'
+const API_BASE_URL = ''
+
+const getCookie = (name) => {
+  if (typeof document === 'undefined') return null
+  const prefix = `${name}=`
+  const parts = document.cookie.split(';')
+  for (let i = 0; i < parts.length; i++) {
+    const cookie = parts[i].trim()
+    if (cookie.startsWith(prefix)) {
+      return decodeURIComponent(cookie.substring(prefix.length))
+    }
+  }
+  return null
+}
+
+const apiFetch = (path, options = {}) => {
+  const method = (options.method || 'GET').toUpperCase()
+  const headers = { ...(options.headers || {}) }
+  if (!['GET', 'HEAD', 'OPTIONS', 'TRACE'].includes(method)) {
+    const csrfToken = getCookie('csrftoken')
+    if (csrfToken && !headers['X-CSRFToken']) {
+      headers['X-CSRFToken'] = csrfToken
+    }
+  }
+  return fetch(`${API_BASE_URL}${path}`, {
+    ...options,
+    headers,
+    credentials: 'same-origin',
+  })
+}
+
+const parseJsonSafe = async (response) => {
+  const contentType = response.headers.get('content-type') || ''
+  if (!contentType.includes('application/json')) return null
+  try {
+    return await response.json()
+  } catch {
+    return null
+  }
+}
 
 function App() {
   const [view, setView] = useState('splash') // splash | login | dashboard
@@ -691,7 +728,7 @@ function App() {
             clearInterval(interval)
             const checkSession = async () => {
               try {
-                const response = await fetch(`${API_BASE_URL}/api/current-user/`)
+                const response = await apiFetch('/api/current-user/')
                 if (response.ok) {
                   const data = await response.json()
                   setUserProfile(data)
@@ -746,7 +783,7 @@ function App() {
   // API Call: Fetch Dashboard Overview
   const fetchDashboardOverview = async () => {
     try {
-      const response = await fetch(`${API_BASE_URL}/api/dashboard/overview/`)
+      const response = await apiFetch('/api/dashboard/overview/')
       if (response.ok) {
         const data = await response.json()
         const savedBudget = localStorage.getItem('budgeted_expenses')
@@ -774,7 +811,7 @@ function App() {
   // API Call: Fetch Customers
   const fetchCustomers = async () => {
     try {
-      const response = await fetch(`${API_BASE_URL}/api/customers/`)
+      const response = await apiFetch('/api/customers/')
       if (response.ok) {
         const data = await response.json()
         setCustomers(data)
@@ -787,7 +824,7 @@ function App() {
   // API Call: Fetch Sales
   const fetchSales = async () => {
     try {
-      const response = await fetch(`${API_BASE_URL}/api/sales/`)
+      const response = await apiFetch('/api/sales/')
       if (response.ok) {
         const data = await response.json()
         setSales(data)
@@ -800,7 +837,7 @@ function App() {
   // API Call: Fetch Expenses
   const fetchExpenses = async () => {
     try {
-      const response = await fetch(`${API_BASE_URL}/api/expenses/`)
+      const response = await apiFetch('/api/expenses/')
       if (response.ok) {
         const data = await response.json()
         setExpenses(data)
@@ -819,7 +856,7 @@ function App() {
     }
     setAuthLoading(true)
     try {
-      const response = await fetch(`${API_BASE_URL}/api/login/`, {
+      const response = await apiFetch('/api/login/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username: username.trim(), password: password.trim() })
@@ -833,8 +870,14 @@ function App() {
         }
         setView('dashboard')
       } else {
-        const err = await response.json()
-        alert(err.detail || 'Invalid username or password.')
+        const err = await parseJsonSafe(response)
+        if (err && err.detail) {
+          alert(err.detail)
+        } else if (response.status >= 500) {
+          alert(`Server error (${response.status}). Unable to sign in right now. Please try again shortly.`)
+        } else {
+          alert('Invalid username or password.')
+        }
       }
     } catch (err) {
       setAuthLoading(false)
@@ -846,7 +889,7 @@ function App() {
   // Handle Log Out
   const handleLogout = async () => {
     try {
-      await fetch(`${API_BASE_URL}/api/logout/`, { method: 'POST' })
+      await apiFetch('/api/logout/', { method: 'POST' })
     } catch (e) {
       console.warn('Logout request failed:', e)
     }
@@ -876,7 +919,7 @@ function App() {
     }
 
     try {
-      const response = await fetch(`${API_BASE_URL}/api/sales/`, {
+      const response = await apiFetch('/api/sales/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
@@ -885,11 +928,16 @@ function App() {
         fetchSales()
         fetchDashboardOverview()
         fetchCustomers()
+        setToastMessage('Sale recorded successfully!')
       } else {
-        simulateNewSale(payload)
+        const err = await parseJsonSafe(response)
+        alert((err && (err.detail || JSON.stringify(err))) || `Failed to save sale (HTTP ${response.status}).`)
+        return
       }
     } catch (e) {
-      simulateNewSale(payload)
+      console.error('Add sale error:', e)
+      alert('Network error trying to connect to server.')
+      return
     }
 
     setSaleCustomer('')
@@ -900,92 +948,34 @@ function App() {
     setQuickAddOpen(false)
   }
 
-  // Helper: Simulate sale locally
-  const simulateNewSale = (payload) => {
-    const matchedCustomer = customers.find(c => c.id === parseInt(payload.customer)) || customers[0]
-    const newSale = {
-      id: Date.now(),
-      date: payload.date || new Date().toISOString().split('T')[0],
-      customer_name: matchedCustomer.name,
-      customer_custom_id: matchedCustomer.custom_id,
-      quantity: payload.quantity,
-      unit_type: payload.unit_type,
-      unit_price: payload.unit_price,
-      total_amount: payload.quantity * payload.unit_price,
-      payment_status: payload.payment_status
-    }
-    
-    const updatedSales = [newSale, ...sales]
-    setSales(updatedSales)
-    setRecentActivity(updatedSales.slice(0, 5))
-    
-    setCustomers(customers.map(c => {
-      if (c.id === matchedCustomer.id) {
-        const addedBalance = payload.payment_status === 'Paid' ? 0 : (payload.quantity * payload.unit_price)
-        const newBal = c.total_outstanding_balance + addedBalance
-        return {
-          ...c,
-          total_outstanding_balance: newBal,
-          status: newBal > 0 ? 'overdue' : 'cleared'
-        }
-      }
-      return c
-    }))
-
-    setMetrics(prev => ({
-      ...prev,
-      total_outstanding_receivables: prev.total_outstanding_receivables + (payload.quantity * payload.unit_price)
-    }))
-  }
-
   // Handle Quick Edit transaction status
-  const handleUpdateTransactionStatus = (saleId, newStatus) => {
+  const handleUpdateTransactionStatus = async (saleId, newStatus) => {
     const targetSale = sales.find(s => s.id === saleId)
     if (!targetSale) return
 
     const oldStatus = targetSale.payment_status
     if (oldStatus === newStatus) return
 
-    const updatedSales = sales.map(s => {
-      if (s.id === saleId) {
-        return { ...s, payment_status: newStatus }
+    try {
+      const response = await apiFetch(`/api/sales/${saleId}/`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ payment_status: newStatus })
+      })
+      if (!response.ok) {
+        const err = await parseJsonSafe(response)
+        alert((err && (err.detail || JSON.stringify(err))) || `Failed to update invoice status (HTTP ${response.status}).`)
+        return
       }
-      return s
-    })
-    setSales(updatedSales)
-    setRecentActivity(updatedSales.slice(0, 5))
-
-    const matchedCustomer = customers.find(c => c.name === targetSale.customer_name)
-    if (matchedCustomer) {
-      let balanceDiff = 0
-      if (newStatus === 'Paid' && (oldStatus === 'Pending' || oldStatus === 'Overdue')) {
-        balanceDiff = -targetSale.total_amount
-      } else if ((newStatus === 'Pending' || newStatus === 'Overdue') && oldStatus === 'Paid') {
-        balanceDiff = targetSale.total_amount
-      }
-
-      if (balanceDiff !== 0) {
-        setCustomers(customers.map(c => {
-          if (c.id === matchedCustomer.id) {
-            const newBal = Math.max(0, c.total_outstanding_balance + balanceDiff)
-            return {
-              ...c,
-              total_outstanding_balance: newBal,
-              status: newBal > 0 ? 'overdue' : 'cleared'
-            }
-          }
-          return c
-        }))
-
-        setMetrics(prev => ({
-          ...prev,
-          total_outstanding_receivables: Math.max(0, prev.total_outstanding_receivables + balanceDiff)
-        }))
-      }
+      setActionSale(prev => prev ? { ...prev, payment_status: newStatus } : null)
+      setToastMessage(`Invoice #${saleId} payment status updated to ${newStatus}.`)
+      fetchSales()
+      fetchDashboardOverview()
+      fetchCustomers()
+    } catch (e) {
+      console.error('Update status error:', e)
+      alert('Network error trying to connect to server.')
     }
-
-    setActionSale(prev => prev ? { ...prev, payment_status: newStatus } : null)
-    setToastMessage(`Invoice #${saleId} payment status updated to ${newStatus}.`)
   }
 
   // Handle paying a pending supplier invoice
@@ -1037,7 +1027,7 @@ function App() {
       simulateNewPendingPayment(payload)
     } else {
       try {
-        const response = await fetch(`${API_BASE_URL}/api/expenses/`, {
+        const response = await apiFetch('/api/expenses/', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
@@ -1045,11 +1035,16 @@ function App() {
         if (response.ok) {
           fetchExpenses()
           fetchDashboardOverview()
+          setToastMessage(`Expense of ${formatCurrency(payload.amount)} recorded successfully!`)
         } else {
-          simulateNewExpense(payload)
+          const err = await parseJsonSafe(response)
+          alert((err && (err.detail || JSON.stringify(err))) || `Failed to save expense (HTTP ${response.status}).`)
+          return
         }
       } catch (e) {
-        simulateNewExpense(payload)
+        console.error('Add expense error:', e)
+        alert('Network error trying to connect to server.')
+        return
       }
     }
 
@@ -1084,24 +1079,6 @@ function App() {
     setToastMessage(`Pending supplier invoice from ${payload.vendor} recorded successfully!`)
   }
 
-  // Helper: Simulate expense locally
-  const simulateNewExpense = (payload) => {
-    const newExpense = {
-      id: Date.now(),
-      date: payload.date || new Date().toISOString().split('T')[0],
-      amount: payload.amount,
-      category: payload.category,
-      description: payload.description || `Expense: ${payload.category}`
-    }
-
-    setExpenses([newExpense, ...expenses])
-    setMetrics(prev => ({
-      ...prev,
-      total_expenses_current_month: prev.total_expenses_current_month + payload.amount
-    }))
-    setToastMessage(`Expense of ${formatCurrency(payload.amount)} recorded successfully!`)
-  }
-
   // Edit Customer Modal state
   const [editCustomerModalOpen, setEditCustomerModalOpen] = useState(false)
   const [editCustName, setEditCustName] = useState('')
@@ -1120,12 +1097,11 @@ function App() {
       name: custName,
       custom_id: custID || `FT-${Math.floor(1000 + Math.random() * 9000)}`,
       phone: custPhone || '+91 94460 00000',
-      email: custEmail || null,
-      customer_type: 10 // Default to 'Shops' (ID 10)
+      email: custEmail || null
     }
 
     try {
-      const response = await fetch(`${API_BASE_URL}/api/customers/`, {
+      const response = await apiFetch('/api/customers/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
@@ -1143,8 +1119,8 @@ function App() {
         setCustEmail('')
         setCustBalance('')
       } else {
-        const err = await response.json()
-        alert(err.detail || JSON.stringify(err) || 'Failed to create customer.')
+        const err = await parseJsonSafe(response)
+        alert((err && (err.detail || JSON.stringify(err))) || `Failed to create customer (HTTP ${response.status}).`)
       }
     } catch (e) {
       console.error('Add customer error:', e)
@@ -1167,7 +1143,7 @@ function App() {
     }
 
     try {
-      const response = await fetch(`${API_BASE_URL}/api/customers/${selectedCustomerId}/`, {
+      const response = await apiFetch(`/api/customers/${selectedCustomerId}/`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
@@ -1180,8 +1156,8 @@ function App() {
         const updated = await response.json()
         setSelectedCustomerId(updated.id)
       } else {
-        const err = await response.json()
-        alert(err.detail || JSON.stringify(err) || 'Failed to update customer.')
+        const err = await parseJsonSafe(response)
+        alert((err && (err.detail || JSON.stringify(err))) || `Failed to update customer (HTTP ${response.status}).`)
       }
     } catch (e) {
       console.error('Edit customer error:', e)

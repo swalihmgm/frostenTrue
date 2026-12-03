@@ -8,6 +8,11 @@ class CustomerTypeSerializer(serializers.ModelSerializer):
 
 
 class CustomerSerializer(serializers.ModelSerializer):
+    customer_type = serializers.PrimaryKeyRelatedField(
+        queryset=CustomerType.objects.all(),
+        required=False,
+        allow_null=True
+    )
     customer_type_name = serializers.CharField(source='customer_type.name', read_only=True)
     total_outstanding_balance = serializers.DecimalField(
         max_digits=12, 
@@ -32,6 +37,19 @@ class CustomerSerializer(serializers.ModelSerializer):
             'last_activity_desc',
             'created_at'
         ]
+
+    def create(self, validated_data):
+        if not validated_data.get('customer_type'):
+            default_type = (
+                CustomerType.objects.filter(name__iexact='Shops').first()
+                or CustomerType.objects.first()
+                or CustomerType.objects.create(
+                    name='Shops',
+                    description='Retail outlets and convenience shops'
+                )
+            )
+            validated_data['customer_type'] = default_type
+        return super().create(validated_data)
 
     def get_last_activity(self, obj):
         latest_sale = obj.sales.order_by('-date', '-created_at').first()

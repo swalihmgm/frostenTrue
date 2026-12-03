@@ -27,7 +27,13 @@ SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'django-insecure--rre4_9#9%4575
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.environ.get('DEBUG', 'True').lower() == 'true'
 
-ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', '').split(',') if os.environ.get('ALLOWED_HOSTS') else []
+ALLOWED_HOSTS = (
+    [h.strip() for h in os.environ.get('ALLOWED_HOSTS', '').split(',') if h.strip()]
+    if os.environ.get('ALLOWED_HOSTS')
+    else ['.onrender.com', '.vercel.app', 'localhost', '127.0.0.1']
+)
+
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 
 # Application definition
@@ -79,11 +85,13 @@ WSGI_APPLICATION = 'frozen_true_intelligence.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.0/ref/settings/#databases
 
+DATABASE_URL = os.environ.get('DATABASE_URL', '')
 DATABASES = {
     'default': dj_database_url.config(
         default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
         conn_max_age=600,
-        ssl_require=False
+        conn_health_checks=True,
+        ssl_require=DATABASE_URL.startswith(('postgres://', 'postgresql://')),
     )
 }
 
@@ -137,5 +145,20 @@ if not CORS_ALLOWED_ORIGINS:
 else:
     CORS_ALLOW_ALL_ORIGINS = False
 CORS_ALLOW_CREDENTIALS = True
+
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
+
+CSRF_TRUSTED_ORIGINS = [
+    o.strip() for o in os.environ.get('CSRF_TRUSTED_ORIGINS', '').split(',') if o.strip()
+]
+if not CSRF_TRUSTED_ORIGINS:
+    CSRF_TRUSTED_ORIGINS = [
+        'https://frosten-true.vercel.app',
+        'https://*.vercel.app',
+        'https://frozen-backend-wze5.onrender.com',
+        'http://localhost:5173',
+        'http://127.0.0.1:5173',
+    ]
 
 

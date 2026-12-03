@@ -9,7 +9,8 @@ from .views import (
     QuickAddContextView,
     LoginView,
     LogoutView,
-    CurrentUserView
+    CurrentUserView,
+    HealthCheckView
 )
 
 # Initialize Default DRF Router
@@ -31,4 +32,5 @@ urlpatterns = [
     path('login/', LoginView.as_view(), name='api-login'),
     path('logout/', LogoutView.as_view(), name='api-logout'),
     path('current-user/', CurrentUserView.as_view(), name='api-current-user'),
+    path('health/', HealthCheckView.as_view(), name='api-health'),
 ]

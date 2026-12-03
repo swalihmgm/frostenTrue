@@ -205,3 +205,37 @@ class DashboardAPITests(APITestCase):
         self.assertEqual(response.data['metrics']['total_outstanding_receivables'], 1000.00) # 50 * 20
         self.assertEqual(response.data['metrics']['total_revenue_current_month'], 0.00) # Hidden
         self.assertEqual(response.data['metrics']['total_expenses_current_month'], 0.00) # Hidden
+
+    def test_health_check_endpoint(self):
+        self.client.force_authenticate(user=None)
+        url = reverse('api-health')
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data, {'status': 'ok'})
+
+    def test_create_customer_defaults_customer_type(self):
+        url = reverse('customer-list')
+        response = self.client.post(url, {
+            'name': 'Coastal Ice Depot',
+            'custom_id': 'FT-9991',
+            'phone': '+91 90000 11111'
+        }, format='json')
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.data['customer_type'], self.shops_type.id)
+
+    def test_login_and_sale_status_update(self):
+        self.client.force_authenticate(user=None)
+        login_url = reverse('api-login')
+        login_resp = self.client.post(login_url, {
+            'username': 'admin',
+            'password': 'adminpassword'
+        }, format='json')
+        self.assertEqual(login_resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(login_resp.data['role'], 'manager')
+        self.assertIn('csrftoken', login_resp.cookies)
+
+        sale_url = reverse('sale-detail', args=[self.sale1.id])
+        patch_resp = self.client.patch(sale_url, {'payment_status': 'Paid'}, format='json')
+        self.assertEqual(patch_resp.status_code, status.HTTP_200_OK)
+        self.sale1.refresh_from_db()
+        self.assertEqual(self.sale1.payment_status, 'Paid')

@@ -423,8 +423,6 @@ function App() {
   const [expenseCategory, setExpenseCategory] = useState('Fuel')
   const [expenseDescription, setExpenseDescription] = useState('')
   const [expenseDate, setExpenseDate] = useState(new Date().toISOString().split('T')[0])
-  const [expenseStatus, setExpenseStatus] = useState('Paid')
-  const [expenseVendor, setExpenseVendor] = useState('')
 
   // Customer Add Modal state
   const [customerModalOpen, setCustomerModalOpen] = useState(false)
@@ -433,25 +431,18 @@ function App() {
   const [custLocation, setCustLocation] = useState('Kozhikode')
   const [custPhone, setCustPhone] = useState('')
   const [custEmail, setCustEmail] = useState('')
-  const [custCycle, setCustCycle] = useState('Weekly Cycle')
-  const [custBalance, setCustBalance] = useState('')
 
   // Transaction Action Modal & Toast states
   const [actionModalOpen, setActionModalOpen] = useState(false)
   const [actionSale, setActionSale] = useState(null)
   const [showReceiptPreview, setShowReceiptPreview] = useState(false)
   const [toastMessage, setToastMessage] = useState('')
-  const [emailLoading, setEmailLoading] = useState(false)
 
   // Expense detail modal states
   const [expenseModalOpen, setExpenseModalOpen] = useState(false)
   const [selectedExpense, setSelectedExpense] = useState(null)
   const [invoiceModalOpen, setInvoiceModalOpen] = useState(false)
   const [invoiceData, setInvoiceData] = useState(null)
-
-  // Pending supplier payments states
-  const [pendingModalOpen, setPendingModalOpen] = useState(false)
-  const [pendingPayments, setPendingPayments] = useState([])
 
   // System & Profile Settings states
   const [systemSettings, setSystemSettings] = useState(loadSystemSettings)
@@ -467,7 +458,6 @@ function App() {
   const [profileSaving, setProfileSaving] = useState(false)
   const [draftSystemSettings, setDraftSystemSettings] = useState(loadSystemSettings)
   const [draftBudget, setDraftBudget] = useState(() => localStorage.getItem('budgeted_expenses') || '45000')
-  const [serverHealthStatus, setServerHealthStatus] = useState(null)
 
   const openSettingsModal = (tab = 'profile') => {
     setSettingsTab(tab)
@@ -480,7 +470,6 @@ function App() {
     setProfileConfirmPassword('')
     setDraftSystemSettings(systemSettings)
     setDraftBudget(String(metrics.budgeted_expenses || localStorage.getItem('budgeted_expenses') || 45000))
-    setServerHealthStatus(null)
     setSettingsModalOpen(true)
   }
 
@@ -605,8 +594,7 @@ function App() {
   }, [salesSearchQuery, salesStartDate, salesEndDate, salesStatusFilter])
 
   const [expenseSearchQuery, setExpenseSearchQuery] = useState('')
-  const [expenseStatusFilter, setExpenseStatusFilter] = useState('All') // All | Paid | Pending
-  
+
   // Custom Alert Modal State
   const [customAlert, setCustomAlert] = useState(null)
   const showAlert = (message, title = 'Notice', type = 'info') => {
@@ -616,7 +604,7 @@ function App() {
   // Shadow native alert with custom themed dialog
   const alert = (message) => {
     let type = 'info'
-    let title = 'System Notification'
+    let title = 'Notice'
     let friendlyMessage = String(message)
     const lower = String(message).toLowerCase()
     
@@ -624,64 +612,60 @@ function App() {
     if (lower.includes('invalid credentials') || lower.includes('invalid username or password')) {
       type = 'error'
       title = 'Sign In Failed'
-      friendlyMessage = 'The username or password you entered is incorrect. Please check your credentials and try again.'
+      friendlyMessage = 'The username or password is incorrect. Please check and try again.'
     } else if (lower.includes('enter both username and password')) {
       type = 'error'
-      title = 'Credentials Required'
-      friendlyMessage = 'Both username and password are required to access the console. Please fill in both fields.'
-    } else if (lower.includes('network error trying to connect to server') || lower.includes('network error trying to connect')) {
+      title = 'Login Details Needed'
+      friendlyMessage = 'Please enter both your username and password to sign in.'
+    } else if (lower.includes('network error trying to connect')) {
       type = 'error'
-      title = 'Connection Issues'
-      friendlyMessage = 'We are unable to reach the Frozen True servers. Please check your internet connection and try again.'
+      title = 'Connection Issue'
+      friendlyMessage = 'Could not connect right now. Please check your internet connection and try again.'
     } else if (lower.includes('fill in all required fields')) {
       type = 'error'
-      title = 'Missing Fields'
-      friendlyMessage = 'Some required fields are empty. Please check the form and fill in all mandatory details.'
-    } else if (lower.includes('vendor / supplier name') || lower.includes('vendor or supplier name')) {
-      type = 'error'
-      title = 'Vendor Required'
-      friendlyMessage = 'Please enter the Vendor/Supplier name to record this pending invoice.'
+      title = 'Missing Information'
+      friendlyMessage = 'Please fill in all required fields before saving.'
     } else if (lower.includes('enter a shop name')) {
       type = 'error'
       title = 'Shop Name Required'
-      friendlyMessage = 'A customer shop name is required. Please enter the name of the shop.'
-    } else if (lower.includes('failed to create customer')) {
+      friendlyMessage = 'Please enter the customer or shop name.'
+    } else if (lower.includes('failed to create customer') || lower.includes('could not add this customer')) {
       type = 'error'
-      title = 'Creation Failed'
-      friendlyMessage = 'We could not add the customer. Please verify that the Custom ID is unique and try again.'
-    } else if (lower.includes('failed to update customer')) {
+      title = 'Could Not Add Customer'
+      friendlyMessage = 'Please make sure the Customer ID and email are not already used by another customer.'
+    } else if (lower.includes('failed to update customer') || lower.includes('could not update')) {
       type = 'error'
-      title = 'Update Failed'
-      friendlyMessage = 'We could not update the customer details. Please verify the information and try again.'
+      title = 'Could Not Update'
+      friendlyMessage = 'We could not save those changes. Please check your details and try again.'
     } else if (lower.includes('no sales transactions found')) {
       type = 'info'
-      title = 'No History Found'
-      friendlyMessage = message // keep the dynamic customer details in the message
+      title = 'No Records Found'
+      friendlyMessage = message
     } else if (lower.includes('pdf library is not loaded')) {
       type = 'info'
-      title = 'Print Utility Fallback'
-      friendlyMessage = 'The PDF generation library is not fully loaded yet. Falling back to the browser\'s native print tool.'
+      title = 'Print Window'
+      friendlyMessage = 'Opening your browser print window so you can save or print this statement.'
     } else if (lower.includes('reset password')) {
       type = 'info'
       title = 'Reset Password'
-      friendlyMessage = 'Password resets must be processed by your system administrator. Please reach out to your administrator to change your password.'
+      friendlyMessage = 'Please ask your manager or email admin@frozentrue.com to reset your password.'
     } else if (lower.includes('admin@frozentrue.com')) {
       type = 'info'
-      title = 'Access Request'
-      friendlyMessage = 'To register on the Frozen True network, please contact the support team at admin@frozentrue.com.'
+      title = 'Need an Account?'
+      friendlyMessage = 'To request an account, please email admin@frozentrue.com.'
     } else if (lower.includes('valid budget amount')) {
       type = 'error'
       title = 'Invalid Budget'
-      friendlyMessage = 'Please enter a valid, positive number to set your monthly expense budget.'
-    } else if (lower.includes('error') || lower.includes('failed') || lower.includes('unable')) {
+      friendlyMessage = 'Please enter a valid amount above zero for your monthly budget.'
+    } else if (lower.includes('error') || lower.includes('failed') || lower.includes('unable') || lower.includes('could not')) {
       type = 'error'
-      title = 'Action Failed'
+      title = 'Something Went Wrong'
     } else if (lower.includes('required') || lower.includes('please enter')) {
       type = 'error'
-      title = 'Input Required'
+      title = 'Missing Information'
     } else if (lower.includes('success') || lower.includes('completed') || lower.includes('saved')) {
       type = 'success'
-      title = 'Success'
+      title = 'Done'
     }
 
     showAlert(friendlyMessage, title, type)
@@ -712,7 +696,7 @@ function App() {
 
   useEffect(() => {
     setExpensesVisibleCount(5)
-  }, [expenseSearchQuery, expenseStatusFilter])
+  }, [expenseSearchQuery])
   
   // Drilldown statements
   const [stmtStartDate, setStmtStartDate] = useState('')
@@ -873,7 +857,7 @@ function App() {
         if (err && err.detail) {
           alert(err.detail)
         } else if (response.status >= 500) {
-          alert(`Server error (${response.status}). Unable to sign in right now. Please try again shortly.`)
+          alert('Something went wrong on our side. Please try again in a moment.')
         } else {
           alert('Invalid username or password.')
         }
@@ -930,7 +914,7 @@ function App() {
         setToastMessage('Sale recorded successfully!')
       } else {
         const err = await parseJsonSafe(response)
-        alert((err && (err.detail || JSON.stringify(err))) || `Failed to save sale (HTTP ${response.status}).`)
+        alert((err && err.detail) || 'Could not save the sale. Please check the details and try again.')
         return
       }
     } catch (e) {
@@ -994,7 +978,7 @@ function App() {
         setSettingsModalOpen(false)
       } else {
         const err = await parseJsonSafe(response)
-        alert((err && err.detail) || `Failed to update profile (HTTP ${response.status}).`)
+        alert((err && err.detail) || 'Could not save your profile changes. Please try again.')
       }
     } catch (err) {
       setProfileSaving(false)
@@ -1019,22 +1003,8 @@ function App() {
     setCustLocation(draftSystemSettings.defaultLocation || 'Kozhikode')
     setTrendRange(draftSystemSettings.defaultTrendRange || 'Last 30 Days (Daily)')
     setMetrics(prev => ({ ...prev, budgeted_expenses: parsedBudget }))
-    setToastMessage('System settings saved successfully!')
+    setToastMessage('System settings saved!')
     setSettingsModalOpen(false)
-  }
-
-  const handleCheckServerHealth = async () => {
-    setServerHealthStatus('checking')
-    try {
-      const r = await apiFetch('/api/health/')
-      if (r.ok) {
-        setServerHealthStatus('online')
-      } else {
-        setServerHealthStatus('error')
-      }
-    } catch {
-      setServerHealthStatus('error')
-    }
   }
 
   // Handle Quick Edit transaction status
@@ -1053,7 +1023,7 @@ function App() {
       })
       if (!response.ok) {
         const err = await parseJsonSafe(response)
-        alert((err && (err.detail || JSON.stringify(err))) || `Failed to update invoice status (HTTP ${response.status}).`)
+        alert((err && err.detail) || 'Could not update the payment status. Please try again.')
         return
       }
       setActionSale(prev => prev ? { ...prev, payment_status: newStatus } : null)
@@ -1067,30 +1037,6 @@ function App() {
     }
   }
 
-  // Handle paying a pending supplier invoice
-  const handlePaySupplier = (paymentId) => {
-    const payment = pendingPayments.find(p => p.id === paymentId)
-    if (!payment) return
-
-    setPendingPayments(pendingPayments.filter(p => p.id !== paymentId))
-
-    const newExpense = {
-      id: expenses.length > 0 ? Math.max(...expenses.map(e => e.id)) + 1 : 201,
-      date: new Date().toISOString().split('T')[0],
-      amount: payment.amount,
-      category: payment.category,
-      description: `Settled: ${payment.vendor} (Invoice #${payment.id})`
-    }
-    setExpenses([newExpense, ...expenses])
-
-    setMetrics(prev => ({
-      ...prev,
-      total_expenses_current_month: prev.total_expenses_current_month + payment.amount
-    }))
-
-    setToastMessage(`Payment of ${formatCurrency(payment.amount)} to ${payment.vendor} recorded successfully!`)
-  }
-
   // Handle Quick Add Expense submission
   const handleAddExpense = async () => {
     if (!expenseAmount || !expenseCategory) {
@@ -1098,49 +1044,36 @@ function App() {
       return
     }
 
-    if (expenseStatus === 'Pending' && !expenseVendor) {
-      alert('Please enter the Vendor / Supplier Name for pending payments.')
-      return
-    }
-
     const payload = {
       amount: parseFloat(expenseAmount),
       category: expenseCategory,
       description: expenseDescription,
-      date: expenseDate,
-      status: expenseStatus,
-      vendor: expenseVendor
+      date: expenseDate
     }
 
-    if (expenseStatus === 'Pending') {
-      simulateNewPendingPayment(payload)
-    } else {
-      try {
-        const response = await apiFetch('/api/expenses/', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        })
-        if (response.ok) {
-          fetchExpenses()
-          fetchDashboardOverview()
-          setToastMessage(`Expense of ${formatCurrency(payload.amount)} recorded successfully!`)
-        } else {
-          const err = await parseJsonSafe(response)
-          alert((err && (err.detail || JSON.stringify(err))) || `Failed to save expense (HTTP ${response.status}).`)
-          return
-        }
-      } catch (e) {
-        console.error('Add expense error:', e)
-        alert('Network error trying to connect to server.')
+    try {
+      const response = await apiFetch('/api/expenses/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      })
+      if (response.ok) {
+        fetchExpenses()
+        fetchDashboardOverview()
+        setToastMessage(`Expense of ${formatCurrency(payload.amount)} saved!`)
+      } else {
+        const err = await parseJsonSafe(response)
+        alert((err && err.detail) || 'Could not save the expense. Please check the details and try again.')
         return
       }
+    } catch (e) {
+      console.error('Add expense error:', e)
+      alert('Network error trying to connect to server.')
+      return
     }
 
     setExpenseAmount('')
     setExpenseDescription('')
-    setExpenseVendor('')
-    setExpenseStatus('Paid')
     setExpenseDate(new Date().toISOString().split('T')[0])
     setQuickAddOpen(false)
   }
@@ -1151,21 +1084,7 @@ function App() {
     setTimeout(() => {
       setExpensesVisibleCount(prev => prev + 5)
       setIsLoadingExpenses(false)
-    }, 600)
-  }
-
-  // Helper: Simulate pending payment locally
-  const simulateNewPendingPayment = (payload) => {
-    const newPending = {
-      id: `SP-${Math.floor(Math.random() * 900) + 100}`,
-      vendor: payload.vendor,
-      category: payload.category,
-      date: payload.date || new Date().toISOString().split('T')[0],
-      amount: payload.amount,
-      status: 'Pending'
-    }
-    setPendingPayments([newPending, ...pendingPayments])
-    setToastMessage(`Pending supplier invoice from ${payload.vendor} recorded successfully!`)
+    }, 300)
   }
 
   // Edit Customer Modal state
@@ -1203,17 +1122,16 @@ function App() {
         // Reset form fields
         setCustName('')
         setCustID('')
-        setCustLocation('Kozhikode')
+        setCustLocation(systemSettings.defaultLocation || 'Kozhikode')
         setCustPhone('')
         setCustEmail('')
-        setCustBalance('')
       } else {
         const err = await parseJsonSafe(response)
-        alert((err && (err.detail || JSON.stringify(err))) || `Failed to create customer (HTTP ${response.status}).`)
+        alert((err && err.detail) || 'Could not add this customer. Please check the details and try again.')
       }
     } catch (e) {
       console.error('Add customer error:', e)
-      alert('Network error adding customer.')
+      alert('Network error trying to connect to server.')
     }
   }
 
@@ -1246,11 +1164,11 @@ function App() {
         setSelectedCustomerId(updated.id)
       } else {
         const err = await parseJsonSafe(response)
-        alert((err && (err.detail || JSON.stringify(err))) || `Failed to update customer (HTTP ${response.status}).`)
+        alert((err && err.detail) || 'Could not update the customer details. Please try again.')
       }
     } catch (e) {
       console.error('Edit customer error:', e)
-      alert('Network error updating customer.')
+      alert('Network error trying to connect to server.')
     }
   }
 
@@ -1304,29 +1222,13 @@ function App() {
   const totalSalesPages = Math.max(1, Math.ceil(filteredSales.length / salesPerPage))
 
   // Filter logic for Expenses Tracker
-  // Filter logic for Expenses Tracker
-  const filteredExpenses = (() => {
-    const combined = [
-      ...expenses.map(e => ({ ...e, status: 'Paid' })),
-      ...pendingPayments.map(p => ({ 
-        ...p, 
-        status: 'Pending', 
-        description: `Pending invoice: ${p.vendor}` 
-      }))
-    ]
-
-    let list = combined
-    if (expenseStatusFilter !== 'All') {
-      list = combined.filter(e => e.status === expenseStatusFilter)
-    }
-
-    return list.filter(exp => {
+  const filteredExpenses = expenses
+    .map(e => ({ ...e, status: 'Paid' }))
+    .filter(exp => {
       const q = expenseSearchQuery.toLowerCase()
-      return exp.category.toLowerCase().includes(q) ||
-             exp.description.toLowerCase().includes(q) ||
-             (exp.vendor && exp.vendor.toLowerCase().includes(q))
+      return (exp.category || '').toLowerCase().includes(q) ||
+             (exp.description || '').toLowerCase().includes(q)
     })
-  })()
 
   // Export CSV mock trigger
   const handleExportCSV = () => {
@@ -1466,18 +1368,18 @@ function App() {
           </div>
           <h1>FROZEN TRUE</h1>
           <p className="font-label-md text-on-surface-variant opacity-80" style={{ marginTop: '4px' }}>
-            Supply Chain Excellence
+            Ice Supply &amp; Billing
           </p>
           <div className="w-full" style={{ marginTop: '48px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
-              <span className="font-label-md text-primary font-bold">CALIBRATING SYSTEMS</span>
+              <span className="font-label-md text-primary font-bold">LOADING YOUR ACCOUNT</span>
               <span className="font-label-md text-secondary">{Math.min(100, splashProgress)}%</span>
             </div>
             <div className="splash-loading-bar-container">
               <div className="splash-loading-bar-fill" style={{ width: `${splashProgress}%` }}></div>
             </div>
             <p className="text-on-surface-variant" style={{ fontSize: '13px', marginTop: '12px', fontStyle: 'italic' }}>
-              Optimizing cold storage inventory...
+              Getting things ready...
             </p>
           </div>
         </main>
@@ -1500,14 +1402,14 @@ function App() {
               <span className="material-symbols-outlined text-primary" style={{ fontSize: '40px' }}>ac_unit</span>
             </div>
             <h1>Frozen True</h1>
-            <p className="font-label-md text-on-surface-variant" style={{ marginTop: '4px', letterSpacing: '0.15em' }}>OPERATIONAL EFFICIENCY</p>
+            <p className="font-label-md text-on-surface-variant" style={{ marginTop: '4px', letterSpacing: '0.15em' }}>ICE SUPPLY &amp; BILLING</p>
           </header>
 
           <section className="glass-card" style={{ padding: '32px' }}>
             <div style={{ marginBottom: '24px' }}>
               <h2 style={{ fontSize: '24px' }}>Welcome back</h2>
               <p className="text-on-surface-variant" style={{ fontSize: '14px', marginTop: '4px' }}>
-                Please enter your credentials to access the console.
+                Sign in with your username and password to continue.
               </p>
             </div>
 
@@ -1520,7 +1422,7 @@ function App() {
                     id="username"
                     type="text"
                     required
-                    placeholder="j.doe@frozentrue.com"
+                    placeholder="Enter your username"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
                   />
@@ -1569,7 +1471,7 @@ function App() {
                 {authLoading ? (
                   <>
                     <span className="material-symbols-outlined animate-spin" style={{ animation: 'spin 1s linear infinite' }}>progress_activity</span>
-                    Authenticating...
+                    Signing in...
                   </>
                 ) : (
                   <>
@@ -1582,16 +1484,12 @@ function App() {
 
             <div style={{ borderTop: '1px solid var(--outline-variant)', marginTop: '32px', paddingTop: '16px', textAlign: 'center' }}>
               <p style={{ fontSize: '13px', color: 'var(--on-surface-variant)' }}>
-                New to the network? <a href="#" onClick={(e) => { e.preventDefault(); alert('Please contact admin@frozentrue.com'); }} style={{ color: 'var(--primary)', fontWeight: '500', textDecoration: 'none' }}>Contact Administrator</a>
+                Need an account? <a href="#" onClick={(e) => { e.preventDefault(); alert('Please contact admin@frozentrue.com'); }} style={{ color: 'var(--primary)', fontWeight: '500', textDecoration: 'none' }}>Contact Support</a>
               </p>
             </div>
           </section>
 
           <footer style={{ marginTop: '24px', textAlign: 'center', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <div style={{ display: 'flex', justifyContent: 'center', gap: '16px' }}>
-              <a href="#" style={{ textDecoration: 'none', color: 'var(--outline)', fontSize: '11px', fontFamily: 'var(--font-mono)' }}>Privacy Policy</a>
-              <a href="#" style={{ textDecoration: 'none', color: 'var(--outline)', fontSize: '11px', fontFamily: 'var(--font-mono)' }}>Terms of Service</a>
-            </div>
             <p style={{ fontSize: '11px', color: 'var(--outline-variant)', fontFamily: 'var(--font-mono)' }}>© 2026 Frozen True. All rights reserved.</p>
           </footer>
         </main>
@@ -1866,12 +1764,12 @@ function App() {
             {/* Overview Header */}
             <section style={{ marginBottom: '32px' }}>
               <h2 style={{ fontSize: '28px' }}>
-                {userProfile?.role === 'customer' ? 'My Account Portal' : 'Operations Overview'}
+                {userProfile?.role === 'customer' ? 'My Account' : 'Business Overview'}
               </h2>
               <p className="text-on-surface-variant" style={{ fontSize: '14px', marginTop: '4px' }}>
                 {userProfile?.role === 'customer' 
-                  ? 'Real-time status of your ice purchases and outstanding dues.' 
-                  : 'Real-time status for your ice supply chain.'}
+                  ? 'View your ice orders and payment balance.' 
+                  : 'Quick summary of your sales, expenses, and pending payments.'}
               </p>
             </section>
 
@@ -2072,16 +1970,16 @@ function App() {
             <section style={{ marginBottom: '32px', display: 'flex', justifycontent: 'space-between', justifyContent: 'space-between', alignItems: 'end', flexWrap: 'wrap', gap: '16px' }}>
               <div>
                 <p className="font-label-md text-primary" style={{ textTransform: 'uppercase', letterSpacing: '0.15em' }}>
-                  {userProfile?.role === 'customer' ? 'Customer Portal' : 'Operations Dashboard'}
+                  {userProfile?.role === 'customer' ? 'My Account' : 'Sales'}
                 </p>
                 <h2 style={{ fontSize: '28px' }}>
-                  {userProfile?.role === 'customer' ? 'My Purchase History' : 'Sales Data Explorer'}
+                  {userProfile?.role === 'customer' ? 'My Purchase History' : 'Sales History'}
                 </h2>
               </div>
               <div style={{ display: 'flex', gap: '12px' }}>
                 <button className="btn btn-outline" onClick={handleExportCSV}>
                   <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>download</span>
-                  Export CSV
+                  Download Spreadsheet
                 </button>
                 {userProfile?.role === 'manager' && (
                   <button className="btn btn-primary" onClick={() => { setQuickAddTab('sale'); setQuickAddOpen(true); }}>
@@ -2325,12 +2223,12 @@ function App() {
           <div>
             {/* Expenses Explorer Header */}
             <section style={{ marginBottom: '32px' }}>
-              <p className="font-label-md text-primary" style={{ textTransform: 'uppercase', letterSpacing: '0.15em' }}>Operations Dashboard</p>
-              <h2 style={{ fontSize: '28px' }}>Expenses Management</h2>
+              <p className="font-label-md text-primary" style={{ textTransform: 'uppercase', letterSpacing: '0.15em' }}>Expenses</p>
+              <h2 style={{ fontSize: '28px' }}>Expense Tracker</h2>
             </section>
 
             {/* Expenses Summary Bento */}
-            <section className="filters-grid" style={{ marginBottom: '32px' }}>
+            <section style={{ marginBottom: '32px' }}>
               {/* Total Expenses Card */}
               <div className="glass-card expenses-total-card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', position: 'relative', overflow: 'hidden' }}>
                 <div style={{ position: 'absolute', top: '-48px', right: '-48px', width: '192px', height: '192px', borderRadius: '50%', backgroundColor: 'rgba(0,163,255,0.05)', filter: 'blur(40px)' }}></div>
@@ -2411,28 +2309,10 @@ function App() {
                   <div style={{ display: 'flex', flexDirection: 'column', borderLeft: '1px solid var(--outline-variant)', paddingLeft: '20px', minWidth: '100px' }}>
                     <span className="font-label-md text-outline">Total (All Time)</span>
                     <span style={{ fontSize: '16px', fontWeight: '600', color: 'var(--primary)', marginTop: '4px' }}>
-                      {formatCurrency(expenses.reduce((acc, e) => acc + e.amount, 0))}
+                      {formatCurrency(expenses.reduce((acc, e) => acc + parseFloat(e.amount || 0), 0))}
                     </span>
                   </div>
                 </div>
-              </div>
-
-              {/* Pending Payments Card */}
-              <div className="glass-card" style={{ backgroundColor: 'rgba(210,228,251,0.35)', border: '1px solid rgba(0,163,255,0.2)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: '24px' }}>
-                <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
-                    <div style={{ width: '48px', height: '48px', borderRadius: '50%', backgroundColor: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: 'var(--shadow-low)' }}>
-                      <span className="material-symbols-outlined text-primary">pending_actions</span>
-                    </div>
-                    <span className="font-label-md text-on-surface-variant uppercase">Pending Payments</span>
-                  </div>
-                  <h2 style={{ fontSize: '32px', fontWeight: '800', color: 'var(--on-surface)' }}>
-                    {formatCurrency(pendingPayments.reduce((acc, p) => acc + p.amount, 0))}
-                  </h2>
-                </div>
-                <button className="btn btn-primary" style={{ marginTop: '20px', width: '100%' }} onClick={() => setPendingModalOpen(true)}>
-                  Review Pending
-                </button>
               </div>
             </section>
 
@@ -2480,41 +2360,24 @@ function App() {
                   </div>
                 </div>
 
-                {/* Status Filters & Active Category Indicator */}
-                <div style={{ padding: '12px 24px', borderBottom: '1px solid var(--outline-variant)', display: 'flex', gap: '8px', overflowX: 'auto', alignItems: 'center' }} className="hide-scrollbar">
-                  {['All', 'Paid', 'Pending'].map((status) => (
-                    <button
-                      key={status}
-                      type="button"
-                      onClick={() => setExpenseStatusFilter(status)}
-                      style={{ 
-                        padding: '6px 16px', fontSize: '12px', flex: 'none', borderRadius: '20px', 
-                        border: '1px solid var(--outline-variant)', 
-                        background: expenseStatusFilter === status ? 'var(--primary-container)' : 'var(--surface-container-lowest)', 
-                        color: expenseStatusFilter === status ? 'var(--on-primary-container)' : 'var(--on-surface-variant)',
-                        cursor: 'pointer', fontWeight: expenseStatusFilter === status ? '600' : '500'
-                      }}
-                      className="hoverable"
-                    >
-                      {status}
-                    </button>
-                  ))}
-                  {expenseSearchQuery && (
+                {/* Category indicator (when filtered) */}
+                {expenseSearchQuery && (
+                  <div style={{ padding: '12px 24px', borderBottom: '1px solid var(--outline-variant)', display: 'flex', gap: '8px', alignItems: 'center' }}>
                     <button
                       type="button"
                       onClick={() => setExpenseSearchQuery('')}
                       style={{ 
-                        marginLeft: 'auto', padding: '6px 12px', fontSize: '11px', borderRadius: '20px', 
+                        padding: '6px 12px', fontSize: '11px', borderRadius: '20px', 
                         border: '1px dashed var(--primary)', background: 'rgba(0,163,255,0.03)', 
                         color: 'var(--primary)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px',
                         fontWeight: '600'
                       }}
                     >
-                      Clear Category: {expenseSearchQuery}
+                      Showing: {expenseSearchQuery} (Clear)
                       <span className="material-symbols-outlined" style={{ fontSize: '12px' }}>close</span>
                     </button>
-                  )}
-                </div>
+                  </div>
+                )}
 
                 <div className="table-container">
                   <table>
@@ -2522,26 +2385,23 @@ function App() {
                       <tr>
                         <th>Date</th>
                         <th>Details</th>
-                        <th>Status</th>
-                        <th style={{ textAlign: 'right' }}>Total</th>
+                        <th>Category</th>
+                        <th style={{ textAlign: 'right' }}>Amount</th>
                         <th style={{ width: '48px' }}></th>
                       </tr>
                     </thead>
                     <tbody>
                       {filteredExpenses.length > 0 ? (
                         filteredExpenses.slice(0, expensesVisibleCount).map((exp) => (
-                          <tr key={`${exp.status}-${exp.id}`} className="hoverable">
+                          <tr key={exp.id} className="hoverable">
                             <td>{new Date(exp.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</td>
                             <td>
-                              <div style={{ fontWeight: '500' }}>{exp.vendor || exp.description}</div>
-                              <div className="table-subtitle">{exp.category}</div>
+                              <div style={{ fontWeight: '500' }}>{exp.description || exp.category}</div>
                             </td>
                             <td>
-                              <span className={`badge ${exp.status === 'Paid' ? 'badge-paid' : 'badge-pending'}`}>
-                                {exp.status}
-                              </span>
+                              <span className="badge badge-paid">{exp.category}</span>
                             </td>
-                            <td style={{ textAlign: 'right', fontWeight: '700', color: exp.status === 'Pending' ? 'var(--on-surface)' : 'var(--primary)' }}>
+                            <td style={{ textAlign: 'right', fontWeight: '700', color: 'var(--primary)' }}>
                               {formatCurrency(exp.amount)}
                             </td>
                             <td>
@@ -2550,18 +2410,12 @@ function App() {
                                 className="btn btn-ghost" 
                                 style={{ padding: '4px' }} 
                                 onClick={() => {
-                                  if (exp.status === 'Pending') {
-                                    handlePaySupplier(exp.id)
-                                  } else {
-                                    setSelectedExpense(exp)
-                                    setExpenseModalOpen(true)
-                                  }
+                                  setSelectedExpense(exp)
+                                  setExpenseModalOpen(true)
                                 }}
-                                title={exp.status === 'Pending' ? 'Pay supplier bill' : 'View expense details'}
+                                title="View expense details"
                               >
-                                <span className="material-symbols-outlined">
-                                  {exp.status === 'Pending' ? 'payment' : 'info'}
-                                </span>
+                                <span className="material-symbols-outlined">info</span>
                               </button>
                             </td>
                           </tr>
@@ -2569,7 +2423,7 @@ function App() {
                       ) : (
                         <tr>
                           <td colSpan="5" style={{ textAlign: 'center', padding: '32px', color: 'var(--outline)' }}>
-                            No expenses logged matching search.
+                            No expenses recorded yet.
                           </td>
                         </tr>
                       )}
@@ -2878,11 +2732,6 @@ function App() {
                   <div className="glass-card" style={{ gridColumn: 'span 2', padding: '0', overflow: 'hidden' }}>
                     <div style={{ padding: '20px', borderBottom: '1px solid var(--outline-variant)', backgroundColor: 'var(--surface-container-low)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <h3 className="text-primary" style={{ fontSize: '18px' }}>Transaction History</h3>
-                      <div style={{ display: 'flex', gap: '8px' }}>
-                        <button className="btn btn-ghost" style={{ padding: '6px' }} onClick={() => alert('Filters statement history.')}>
-                          <span className="material-symbols-outlined">filter_list</span>
-                        </button>
-                      </div>
                     </div>
 
                     <div style={{ display: 'flex', flexDirection: 'column' }}>
@@ -2955,8 +2804,8 @@ function App() {
                         <p style={{ fontSize: '13px', margin: '8px 0 16px', color: 'var(--on-surface)' }}>
                           Central Cold Hub, {selectedCustomer.location}, Malappuram, Kerala
                         </p>
-                        <button className="btn btn-outline" style={{ width: '100%', padding: '8px' }} onClick={() => alert(`Navigating to ${selectedCustomer.location} Cold Hub...`)}>
-                          OPEN IN MAPS
+                        <button className="btn btn-outline" style={{ width: '100%', padding: '8px' }} onClick={() => window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((selectedCustomer.location || 'Kozhikode') + ', Kerala')}`, '_blank', 'noopener,noreferrer')}>
+                          OPEN IN GOOGLE MAPS
                         </button>
                       </div>
                     </div>
@@ -3233,7 +3082,7 @@ function App() {
                   <div className="filter-input-group">
                     <label className="font-label-md text-on-surface-variant">Category</label>
                     <div className="expense-categories-grid">
-                      {['Fuel', 'Electricity', 'Maintenance', 'Labor'].map(cat => (
+                      {['Fuel', 'Electricity', 'Maintenance', 'Salary', 'Other'].map(cat => (
                         <label key={cat} className="category-radio-label">
                           <input
                             type="radio"
@@ -3243,7 +3092,7 @@ function App() {
                           />
                           <div className="category-radio-card">
                             <span className="material-symbols-outlined">
-                              {cat === 'Fuel' ? 'local_gas_station' : cat === 'Electricity' ? 'bolt' : cat === 'Maintenance' ? 'build' : 'group'}
+                              {cat === 'Fuel' ? 'local_gas_station' : cat === 'Electricity' ? 'bolt' : cat === 'Maintenance' ? 'build' : cat === 'Salary' ? 'badge' : 'receipt'}
                             </span>
                             <span style={{ fontSize: '13px', fontWeight: '500' }}>{cat}</span>
                           </div>
@@ -3251,29 +3100,6 @@ function App() {
                       ))}
                     </div>
                   </div>
-
-                  {/* Expense Status Dropdown Selector */}
-                  <div className="filter-input-group" style={{ position: 'relative', zIndex: 10 }}>
-                    <label className="font-label-md text-on-surface-variant">Expense Status *</label>
-                    <CustomSelect 
-                      value={expenseStatus} 
-                      onChange={setExpenseStatus} 
-                      options={['Paid', 'Pending']} 
-                    />
-                  </div>
-
-                  {/* Vendor / Supplier Name field (shown only when Pending) */}
-                  {expenseStatus === 'Pending' && (
-                    <div className="filter-input-group">
-                      <label className="font-label-md text-on-surface-variant">Vendor / Supplier Name *</label>
-                      <input
-                        type="text"
-                        placeholder="Enter supplier or vendor name..."
-                        value={expenseVendor}
-                        onChange={(e) => setExpenseVendor(e.target.value)}
-                      />
-                    </div>
-                  )}
 
                   {/* Expense Date Picker */}
                   <div className="filter-input-group">
@@ -3361,25 +3187,14 @@ function App() {
                 />
               </div>
 
-              <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
-                <div className="filter-input-group" style={{ flex: '1 0 200px' }}>
-                  <label className="font-label-md text-on-surface-variant">Outstanding Balance (₹)</label>
-                  <input
-                    type="number"
-                    placeholder="0.00"
-                    value={custBalance}
-                    onChange={(e) => setCustBalance(e.target.value)}
-                  />
-                </div>
-                <div className="filter-input-group" style={{ flex: '1 0 200px' }}>
-                  <label className="font-label-md text-on-surface-variant">Phone Number</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. +91 94460 88200"
-                    value={custPhone}
-                    onChange={(e) => setCustPhone(e.target.value)}
-                  />
-                </div>
+              <div className="filter-input-group">
+                <label className="font-label-md text-on-surface-variant">Phone Number</label>
+                <input
+                  type="text"
+                  placeholder="e.g. +91 94460 88200"
+                  value={custPhone}
+                  onChange={(e) => setCustPhone(e.target.value)}
+                />
               </div>
 
               <div className="filter-input-group">
@@ -3559,37 +3374,7 @@ function App() {
                       onClick={() => setShowReceiptPreview(true)}
                     >
                       <span className="material-symbols-outlined">print</span>
-                      <span>Print Thermal Receipt</span>
-                    </button>
-
-                    {/* Email PDF simulated invoice */}
-                    <button 
-                      type="button"
-                      className="btn btn-outline" 
-                      style={{ width: '100%', padding: '12px', justifyContent: 'start', gap: '12px' }}
-                      disabled={emailLoading}
-                      onClick={() => {
-                        setEmailLoading(true)
-                        setTimeout(() => {
-                          setEmailLoading(false)
-                          const matchedCust = customers.find(c => c.name === actionSale.customer_name)
-                          const emailDest = matchedCust?.email || `${actionSale.customer_name.toLowerCase().replace(/\s+/g, '')}@email.com`
-                          setToastMessage(`Invoice PDF emailed to ${emailDest} successfully!`)
-                          setActionModalOpen(false)
-                        }, 1200)
-                      }}
-                    >
-                      {emailLoading ? (
-                        <>
-                          <span className="material-symbols-outlined animate-spin" style={{ animation: 'spin 1s linear infinite' }}>progress_activity</span>
-                          <span>Generating PDF Invoice...</span>
-                        </>
-                      ) : (
-                        <>
-                          <span className="material-symbols-outlined">mail</span>
-                          <span>Email Invoice PDF</span>
-                        </>
-                      )}
+                      <span>Print Receipt</span>
                     </button>
                   </div>
                 </>
@@ -3731,67 +3516,6 @@ function App() {
         </div>
       )}
 
-      {/* Pending Supplier Payments Modal */}
-      {pendingModalOpen && (
-        <div className="modal-overlay">
-          <div className="modal-content" style={{ maxWidth: '480px' }}>
-            <header className="modal-header">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span className="material-symbols-outlined text-primary">pending_actions</span>
-                <h3 style={{ fontSize: '20px' }}>Pending Supplier Payments</h3>
-              </div>
-              <button className="modal-close-btn" onClick={() => setPendingModalOpen(false)}>
-                <span className="material-symbols-outlined">close</span>
-              </button>
-            </header>
-
-            <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <p className="text-on-surface-variant" style={{ fontSize: '13px', margin: 0 }}>
-                Review and settle outstanding supplier invoices. Settling an invoice will automatically record it as an expense and update dashboard statistics.
-              </p>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', maxHeight: '300px', overflowY: 'auto' }} className="hide-scrollbar">
-                {pendingPayments.length > 0 ? (
-                  pendingPayments.map(payment => (
-                    <div key={payment.id} className="glass-card" style={{ padding: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                        <span style={{ fontWeight: '700', fontSize: '14px' }}>{payment.vendor}</span>
-                        <span style={{ fontSize: '11px', color: 'var(--outline)' }}>
-                          {payment.category} • Invoice #{payment.id} • {new Date(payment.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
-                        </span>
-                        <span style={{ fontWeight: '700', color: 'var(--primary)', fontSize: '14px', marginTop: '2px' }}>
-                          {formatCurrency(payment.amount)}
-                        </span>
-                      </div>
-                      <button 
-                        type="button"
-                        className="btn btn-primary" 
-                        style={{ padding: '8px 16px', fontSize: '12px' }}
-                        onClick={() => handlePaySupplier(payment.id)}
-                      >
-                        Settle &amp; Pay
-                      </button>
-                    </div>
-                  ))
-                ) : (
-                  <div style={{ padding: '24px', textAlign: 'center', color: 'var(--outline)', fontStyle: 'italic', fontSize: '13px' }}>
-                    All supplier invoices have been fully settled!
-                  </div>
-                )}
-              </div>
-
-              <button 
-                type="button"
-                className="btn btn-outline" 
-                style={{ width: '100%', padding: '12px', marginTop: '8px' }} 
-                onClick={() => setPendingModalOpen(false)}
-              >
-                Close list
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
       {invoiceModalOpen && invoiceData && (
         <div className="modal-overlay no-print" style={{ overflowY: 'auto', padding: '40px 16px', display: 'flex', alignItems: 'start', justifyContent: 'center' }}>
           <div className="invoice-modal-content">
@@ -4182,26 +3906,7 @@ function App() {
                     </div>
                   )}
 
-                  <div style={{ borderTop: '1px solid var(--outline-variant)', paddingTop: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-                    <div style={{ fontSize: '12px', color: 'var(--outline)' }}>
-                      Frozen True v2.0.4 • Status:{' '}
-                      <strong style={{ color: serverHealthStatus === 'online' ? 'green' : serverHealthStatus === 'error' ? 'var(--error)' : 'var(--on-surface-variant)' }}>
-                        {serverHealthStatus === 'checking' ? 'Checking...' : serverHealthStatus === 'online' ? 'Connected' : serverHealthStatus === 'error' ? 'Offline' : 'Ready'}
-                      </strong>
-                    </div>
-                    <div style={{ display: 'flex', gap: '8px' }}>
-                      <button type="button" className="btn btn-outline" style={{ padding: '6px 12px', fontSize: '12px' }} onClick={handleCheckServerHealth}>
-                        Check Connection
-                      </button>
-                      {userProfile?.role === 'manager' && (
-                        <a href="/admin/" target="_blank" rel="noreferrer" className="btn btn-outline" style={{ padding: '6px 12px', fontSize: '12px', textDecoration: 'none' }}>
-                          Django Admin
-                        </a>
-                      )}
-                    </div>
-                  </div>
-
-                  <button type="submit" className="btn btn-primary" style={{ width: '100%', padding: '12px' }}>
+                  <button type="submit" className="btn btn-primary" style={{ width: '100%', padding: '12px', marginTop: '4px' }}>
                     <span className="material-symbols-outlined">save</span>
                     Save System Settings
                   </button>

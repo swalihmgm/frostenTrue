@@ -1,67 +1,39 @@
 import React, { useState, useEffect, useRef } from 'react'
 import html2pdf from 'html2pdf.js'
 
-// Local high-fidelity mock data fallbacks in case backend is offline
-const MOCK_CUSTOMERS = [
-  { id: 1, name: 'Alingal Traders', custom_id: 'FT-9902', location: 'Manjeri', phone: '+91 94460 12345', email: 'alingal.traders@email.com', total_outstanding_balance: 14250.00, cycle: 'Weekly Cycle', status: 'overdue', last_activity: 'Oct 24, 2023', last_activity_desc: 'Delivery: 10x 10kg Block Ice', icon: 'store' },
-  { id: 2, name: 'Tirur Cold Storage', custom_id: 'FT-8421', location: 'Tirur', phone: '+91 94460 88200', email: 'tirur.cold@email.com', total_outstanding_balance: 4800.00, cycle: 'Immediate', status: 'overdue', last_activity: 'Oct 23, 2023', last_activity_desc: 'Delivery: 355x 50kg Bags', icon: 'ac_unit' },
-  { id: 3, name: 'Polar Ice Hub', custom_id: 'FT-3329', location: 'Kottakkal', phone: '+91 98950 11220', email: 'polar.ice@email.com', total_outstanding_balance: 0.00, cycle: 'Net 30', status: 'cleared', last_activity: 'Oct 12, 2023', last_activity_desc: 'Cleared outstanding due', icon: 'factory' },
-  { id: 4, name: 'Frosty Delights', custom_id: 'FT-2110', location: 'Malappuram', phone: '+91 97440 33445', email: 'frosty.delights@email.com', total_outstanding_balance: 2100.00, cycle: 'Net 30', status: 'active', last_activity: 'Oct 18, 2023', last_activity_desc: 'Delivery: 170x 30kg Bags', icon: 'icecream' },
-  { id: 5, name: 'City Central Mart', custom_id: 'FT-2201', location: 'Perinthalmanna', phone: '+91 90200 44556', email: 'city.central@email.com', total_outstanding_balance: 1250.00, cycle: 'Weekly Cycle', status: 'active', last_activity: 'Oct 10, 2023', last_activity_desc: 'Delivery: 50x 25kg Bags', icon: 'store' },
-  { id: 6, name: 'Blue Ocean Seafood', custom_id: 'FT-3341', location: 'Ponnani', phone: '+91 99460 77112', email: 'blue.ocean@email.com', total_outstanding_balance: 0.00, cycle: 'Net 15', status: 'cleared', last_activity: 'Oct 24, 2023', last_activity_desc: 'Payment received', icon: 'store' },
-  { id: 7, name: 'Crystal Cold Storage', custom_id: 'FT-4491', location: 'Tirur', phone: '+91 98455 66778', email: 'crystal.cold@email.com', total_outstanding_balance: 12800.00, cycle: 'Immediate', status: 'active', last_activity: 'Oct 23, 2023', last_activity_desc: 'Delivery: 320x 40kg Bags', icon: 'ac_unit' },
-  { id: 8, name: 'Hotel Marina', custom_id: 'FT-5501', location: 'Kondotty', phone: '+91 94471 22334', email: 'hotel.marina@email.com', total_outstanding_balance: 0.00, cycle: 'Net 7', status: 'cleared', last_activity: 'Oct 20, 2023', last_activity_desc: 'Payment received', icon: 'store' },
-  { id: 9, name: 'Deep Sea Logistics', custom_id: 'FT-6612', location: 'Nilambur', phone: '+91 97455 88990', email: 'deepsea.log@email.com', total_outstanding_balance: 5600.00, cycle: 'Net 30', status: 'overdue', last_activity: 'Oct 22, 2023', last_activity_desc: 'Delivery: 140x 40kg Blocks', icon: 'factory' }
-]
-
-const MOCK_SALES = [
-  { id: 101, date: '2026-07-10', customer_name: 'Blue Ocean Seafood', customer_custom_id: 'FT-3341', quantity: 250, unit_type: 'Kg', unit_price: 17.00, total_amount: 4250.00, payment_status: 'Paid' },
-  { id: 102, date: '2026-07-09', customer_name: 'Crystal Cold Storage', customer_custom_id: 'FT-4491', quantity: 320, unit_type: 'Bags', unit_price: 40.00, total_amount: 12800.00, payment_status: 'Pending' },
-  { id: 103, date: '2026-07-09', customer_name: 'Hotel Marina', customer_custom_id: 'FT-5501', quantity: 70, unit_type: 'Bags', unit_price: 30.00, total_amount: 2100.00, payment_status: 'Paid' },
-  { id: 104, date: '2026-07-08', customer_name: 'Deep Sea Logistics', customer_custom_id: 'FT-6612', quantity: 140, unit_type: 'Kg', unit_price: 40.00, total_amount: 5600.00, payment_status: 'Overdue' },
-  { id: 105, date: '2026-07-06', customer_name: 'Alingal Traders', customer_custom_id: 'FT-8821', quantity: 100, unit_type: 'Bags', unit_price: 25.00, total_amount: 2500.00, payment_status: 'Overdue' },
-  { id: 106, date: '2026-07-05', customer_name: 'Tirur Cold Storage', customer_custom_id: 'FT-9012', quantity: 355, unit_type: 'Kg', unit_price: 40.00, total_amount: 14200.00, payment_status: 'Pending' },
-  { id: 107, date: '2026-07-04', customer_name: 'Malabar Ice Hub', customer_custom_id: 'FT-7729', quantity: 170, unit_type: 'Bags', unit_price: 30.00, total_amount: 5100.00, payment_status: 'Pending' },
-  { id: 108, date: '2026-07-03', customer_name: 'City Central Mart', customer_custom_id: 'FT-2201', quantity: 50, unit_type: 'Bags', unit_price: 25.00, total_amount: 1250.00, payment_status: 'Pending' }
-]
-
-const MOCK_EXPENSES = [
-  { id: 201, date: '2026-07-10', amount: 1240.00, category: 'Fuel', description: 'Diesel generator replenishment' },
-  { id: 202, date: '2026-07-08', amount: 850.50, category: 'Electricity', description: 'Grid energy weekly invoice' },
-  { id: 203, date: '2026-07-05', amount: 4120.00, category: 'Maintenance', description: 'Compressor belt replacements' },
-  { id: 204, date: '2026-07-02', amount: 2300.00, category: 'Labor', description: 'Weekly shift wage operations' },
-  { id: 205, date: '2026-06-29', amount: 1115.00, category: 'Other', description: 'Office water and sanitation supply' }
-]
-
-const MOCK_METRICS = {
-  total_revenue_current_month: 124500.00,
-  total_revenue_previous_month: 111160.00,
-  revenue_growth_percentage: 12.0,
-  total_expenses_current_month: 42850.24,
-  total_expenses_previous_month: 41120.00,
-  expenses_growth_percentage: 4.2,
-  budgeted_expenses: 45000.00,
-  total_outstanding_receivables: 41450.00,
-  active_due_customers_count: 6
+const EMPTY_METRICS = {
+  total_revenue_current_month: 0,
+  total_revenue_previous_month: 0,
+  revenue_growth_percentage: 0,
+  total_expenses_current_month: 0,
+  total_expenses_previous_month: 0,
+  expenses_growth_percentage: 0,
+  budgeted_expenses: 0,
+  total_outstanding_receivables: 0,
+  active_due_customers_count: 0
 }
 
-const MOCK_TREND = [
-  { label: 'Day 01', amount: 3200 },
-  { label: 'Day 05', amount: 4800 },
-  { label: 'Day 10', amount: 3900 },
-  { label: 'Day 15', amount: 6200 },
-  { label: 'Day 20', amount: 5500 },
-  { label: 'Day 25', amount: 8400 },
-  { label: 'Today', amount: 7100 }
-]
+const DEFAULT_SYSTEM_SETTINGS = {
+  companyName: 'FROZEN TRUE',
+  companyTagline: 'Ice Production & Distribution',
+  defaultLocation: 'Kozhikode',
+  defaultUnitType: 'Bags',
+  defaultTrendRange: 'Last 30 Days (Daily)',
+  bankName: 'State Bank of India',
+  accountName: 'Frozen True Ice Logistics Pvt Ltd',
+  accountNumber: '39401239841',
+  ifscCode: 'SBIN0001042',
+  bankBranch: 'Kozhikode Main Office, Kerala'
+}
 
-const MOCK_CUSTOMER_HISTORY = {
-  1: [ // Alingal Traders
-    { date: '2023-10-24', type: 'Delivery', title: 'Block Ice Delivery', amount: -1250.00, details: '10x 10kg Blocks • INV #20394', status: 'Delivered' },
-    { date: '2023-10-20', type: 'Payment', title: 'Account Payment', amount: 5000.00, details: 'Check Payment • REF #5521', status: 'Processed' },
-    { date: '2023-10-15', type: 'Delivery', title: 'Tube Ice Delivery', amount: -850.00, details: '25x 2kg Packets • INV #20355', status: 'Delivered' },
-    { date: '2023-10-10', type: 'Delivery', title: 'Block Ice Delivery', amount: -1250.00, details: '10x 10kg Blocks • INV #20312', status: 'Delivered' }
-  ]
+const loadSystemSettings = () => {
+  try {
+    const raw = localStorage.getItem('ft_system_settings')
+    if (!raw) return DEFAULT_SYSTEM_SETTINGS
+    return { ...DEFAULT_SYSTEM_SETTINGS, ...JSON.parse(raw) }
+  } catch {
+    return DEFAULT_SYSTEM_SETTINGS
+  }
 }
 
 // Leaflet CDN Dynamic Loader to avoid Vite compile-time errors with map assets
@@ -479,11 +451,38 @@ function App() {
 
   // Pending supplier payments states
   const [pendingModalOpen, setPendingModalOpen] = useState(false)
-  const [pendingPayments, setPendingPayments] = useState([
-    { id: 'SP-101', vendor: 'Calicut Fuel Center', category: 'Fuel', date: '2026-07-09', amount: 3200, status: 'Pending' },
-    { id: 'SP-102', vendor: 'KSEB Electricity Board', category: 'Electricity', date: '2026-07-08', amount: 5010, status: 'Pending' }
-  ])
+  const [pendingPayments, setPendingPayments] = useState([])
 
+  // System & Profile Settings states
+  const [systemSettings, setSystemSettings] = useState(loadSystemSettings)
+  const [settingsModalOpen, setSettingsModalOpen] = useState(false)
+  const [settingsTab, setSettingsTab] = useState('profile') // profile | system
+  const [profileUsername, setProfileUsername] = useState('')
+  const [profileEmail, setProfileEmail] = useState('')
+  const [profileFirstName, setProfileFirstName] = useState('')
+  const [profileLastName, setProfileLastName] = useState('')
+  const [profileCurrentPassword, setProfileCurrentPassword] = useState('')
+  const [profileNewPassword, setProfileNewPassword] = useState('')
+  const [profileConfirmPassword, setProfileConfirmPassword] = useState('')
+  const [profileSaving, setProfileSaving] = useState(false)
+  const [draftSystemSettings, setDraftSystemSettings] = useState(loadSystemSettings)
+  const [draftBudget, setDraftBudget] = useState(() => localStorage.getItem('budgeted_expenses') || '45000')
+  const [serverHealthStatus, setServerHealthStatus] = useState(null)
+
+  const openSettingsModal = (tab = 'profile') => {
+    setSettingsTab(tab)
+    setProfileUsername(userProfile?.username || '')
+    setProfileEmail(userProfile?.email || '')
+    setProfileFirstName(userProfile?.first_name || '')
+    setProfileLastName(userProfile?.last_name || '')
+    setProfileCurrentPassword('')
+    setProfileNewPassword('')
+    setProfileConfirmPassword('')
+    setDraftSystemSettings(systemSettings)
+    setDraftBudget(String(metrics.budgeted_expenses || localStorage.getItem('budgeted_expenses') || 45000))
+    setServerHealthStatus(null)
+    setSettingsModalOpen(true)
+  }
 
   // Budget edit state
   const [isEditingBudget, setIsEditingBudget] = useState(false)
@@ -494,63 +493,63 @@ function App() {
     const savedBudget = localStorage.getItem('budgeted_expenses')
     const budgetVal = savedBudget ? parseFloat(savedBudget) : 45000.00
     return {
-      ...MOCK_METRICS,
+      ...EMPTY_METRICS,
       budgeted_expenses: budgetVal
     }
   })
-  const [trend30Days, setTrend30Days] = useState(MOCK_TREND)
-  const [trendRange, setTrendRange] = useState('Last 6 Months')
+  const [trend30Days, setTrend30Days] = useState([])
+  const [trendRange, setTrendRange] = useState(() => loadSystemSettings().defaultTrendRange || 'Last 30 Days (Daily)')
 
   const getChartData = () => {
-    switch (trendRange) {
-      case 'Last Month (Weekly)':
-        return [
-          { label: 'Week 1', amount: 24500 },
-          { label: 'Week 2', amount: 28900 },
-          { label: 'Week 3', amount: 31200 },
-          { label: 'Week 4', amount: 39900 }
-        ]
-      case 'Last 6 Months':
-        return [
-          { label: 'Nov', amount: 82400 },
-          { label: 'Dec', amount: 94500 },
-          { label: 'Jan', amount: 88900 },
-          { label: 'Feb', amount: 104200 },
-          { label: 'Mar', amount: 98600 },
-          { label: 'Apr', amount: 124500 }
-        ]
-      case 'Last Year (Monthly)':
-        return [
-          { label: 'Jul', amount: 78000 },
-          { label: 'Aug', amount: 82400 },
-          { label: 'Sep', amount: 85900 },
-          { label: 'Oct', amount: 91200 },
-          { label: 'Nov', amount: 89500 },
-          { label: 'Dec', amount: 96800 },
-          { label: 'Jan', amount: 92400 },
-          { label: 'Feb', amount: 104200 },
-          { label: 'Mar', amount: 99800 },
-          { label: 'Apr', amount: 112500 },
-          { label: 'May', amount: 118900 },
-          { label: 'Jun', amount: 124500 }
-        ]
-      default:
-        return trend30Days
+    const now = new Date()
+    if (trendRange === 'Last Month (Weekly)') {
+      const weeks = [0, 0, 0, 0]
+      sales.forEach(s => {
+        const d = new Date(s.date)
+        const diffDays = Math.floor((now - d) / (1000 * 60 * 60 * 24))
+        if (diffDays >= 0 && diffDays < 28) {
+          const idx = 3 - Math.floor(diffDays / 7)
+          weeks[idx] += parseFloat(s.total_amount || 0)
+        }
+      })
+      return weeks.map((amount, idx) => ({ label: `Week ${idx + 1}`, amount }))
     }
+
+    if (trendRange === 'Last 6 Months' || trendRange === 'Last Year (Monthly)') {
+      const count = trendRange === 'Last 6 Months' ? 6 : 12
+      const buckets = []
+      const map = {}
+      for (let i = count - 1; i >= 0; i--) {
+        const dt = new Date(now.getFullYear(), now.getMonth() - i, 1)
+        const key = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`
+        const label = dt.toLocaleDateString('en-US', { month: 'short' })
+        map[key] = { label, amount: 0 }
+        buckets.push(map[key])
+      }
+      sales.forEach(s => {
+        const key = String(s.date || '').slice(0, 7)
+        if (map[key]) {
+          map[key].amount += parseFloat(s.total_amount || 0)
+        }
+      })
+      return buckets
+    }
+
+    return trend30Days.length > 0 ? trend30Days : [{ label: 'Today', amount: 0 }]
   }
 
   // Dynamic breakdown calculation for Expenses Categories
   const getCategoryBreakdown = () => {
-    const categories = ['Fuel', 'Electricity', 'Maintenance', 'Labor', 'Other']
+    const categories = ['Fuel', 'Electricity', 'Maintenance', 'Salary', 'Other']
     const colors = {
       Fuel: 'var(--primary)',
       Electricity: 'var(--secondary)',
       Maintenance: 'var(--outline)',
-      Labor: 'var(--on-secondary-fixed-variant)',
+      Salary: 'var(--on-secondary-fixed-variant)',
       Other: 'var(--outline-variant)'
     }
     const totals = categories.reduce((acc, cat) => {
-      acc[cat] = expenses.filter(e => e.category === cat).reduce((sum, e) => sum + e.amount, 0)
+      acc[cat] = expenses.filter(e => e.category === cat).reduce((sum, e) => sum + parseFloat(e.amount || 0), 0)
       return acc
     }, {})
     const totalSum = Object.values(totals).reduce((sum, v) => sum + v, 0) || 1
@@ -563,10 +562,10 @@ function App() {
     })).filter(c => c.val > 0)
   }
 
-  const [recentActivity, setRecentActivity] = useState(MOCK_SALES.slice(0, 5))
-  const [sales, setSales] = useState(MOCK_SALES)
-  const [expenses, setExpenses] = useState(MOCK_EXPENSES)
-  const [customers, setCustomers] = useState(MOCK_CUSTOMERS)
+  const [recentActivity, setRecentActivity] = useState([])
+  const [sales, setSales] = useState([])
+  const [expenses, setExpenses] = useState([])
+  const [customers, setCustomers] = useState([])
 
   // Clear mock data if logged in user is a customer for confidentiality
   useEffect(() => {
@@ -793,7 +792,7 @@ function App() {
           ? data.metrics.expenses_growth_percentage 
           : (data.metrics.total_expenses_previous_month > 0 
               ? Math.round(((data.metrics.total_expenses_current_month - data.metrics.total_expenses_previous_month) / data.metrics.total_expenses_previous_month) * 100 * 10) / 10
-              : 4.2)
+              : 0)
 
         setMetrics({
           ...data.metrics,
@@ -804,7 +803,7 @@ function App() {
         setRecentActivity(data.recent_activity)
       }
     } catch (e) {
-      console.warn('API error fetching overview, falling back to mock data:', e)
+      console.warn('API error fetching overview:', e)
     }
   }
 
@@ -946,6 +945,96 @@ function App() {
     setSalePaymentStatus('Pending')
     setSaleDate(new Date().toISOString().split('T')[0])
     setQuickAddOpen(false)
+  }
+
+  // Handle Save Profile Settings
+  const handleSaveProfileSettings = async (e) => {
+    e.preventDefault()
+    if (!profileUsername.trim()) {
+      alert('Username is required.')
+      return
+    }
+    if (profileNewPassword && profileNewPassword !== profileConfirmPassword) {
+      alert('New passwords do not match.')
+      return
+    }
+    if (profileNewPassword && !profileCurrentPassword) {
+      alert('Please enter your current password to set a new password.')
+      return
+    }
+
+    setProfileSaving(true)
+    try {
+      const payload = {
+        username: profileUsername.trim(),
+        email: profileEmail.trim(),
+        first_name: profileFirstName.trim(),
+        last_name: profileLastName.trim()
+      }
+      if (profileNewPassword) {
+        payload.current_password = profileCurrentPassword
+        payload.new_password = profileNewPassword
+      }
+      const response = await apiFetch('/api/profile/', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      })
+      setProfileSaving(false)
+      if (response.ok) {
+        const updated = await response.json()
+        setUserProfile(updated)
+        if (localStorage.getItem('ft_session')) {
+          localStorage.setItem('ft_session', JSON.stringify(updated))
+        }
+        setProfileCurrentPassword('')
+        setProfileNewPassword('')
+        setProfileConfirmPassword('')
+        setToastMessage('Profile settings updated successfully!')
+        setSettingsModalOpen(false)
+      } else {
+        const err = await parseJsonSafe(response)
+        alert((err && err.detail) || `Failed to update profile (HTTP ${response.status}).`)
+      }
+    } catch (err) {
+      setProfileSaving(false)
+      console.error('Profile update error:', err)
+      alert('Network error trying to connect to server.')
+    }
+  }
+
+  // Handle Save System Settings
+  const handleSaveSystemSettings = (e) => {
+    e.preventDefault()
+    const parsedBudget = parseFloat(draftBudget)
+    if (isNaN(parsedBudget) || parsedBudget <= 0) {
+      alert('Please enter a valid budget amount.')
+      return
+    }
+
+    localStorage.setItem('ft_system_settings', JSON.stringify(draftSystemSettings))
+    localStorage.setItem('budgeted_expenses', String(parsedBudget))
+    setSystemSettings(draftSystemSettings)
+    setSaleUnitType(draftSystemSettings.defaultUnitType || 'Bags')
+    setCustLocation(draftSystemSettings.defaultLocation || 'Kozhikode')
+    setTrendRange(draftSystemSettings.defaultTrendRange || 'Last 30 Days (Daily)')
+    setMetrics(prev => ({ ...prev, budgeted_expenses: parsedBudget }))
+    setToastMessage('System settings saved successfully!')
+    setSettingsModalOpen(false)
+  }
+
+  const handleCheckServerHealth = async () => {
+    setServerHealthStatus('checking')
+    try {
+      const r = await apiFetch('/api/health/')
+      if (r.ok) {
+        setServerHealthStatus('online')
+      } else {
+        setServerHealthStatus('error')
+      }
+    } catch {
+      setServerHealthStatus('error')
+    }
   }
 
   // Handle Quick Edit transaction status
@@ -1346,13 +1435,23 @@ function App() {
 
   // Get active selected customer object details
   const selectedCustomer = customers.find(c => c.id === selectedCustomerId)
+  const selectedCustomerSales = selectedCustomer
+    ? sales.filter(s => s.customer === selectedCustomer.id)
+    : []
+  const selectedCustomerLifetimeTotal = selectedCustomerSales.reduce(
+    (sum, s) => sum + parseFloat(s.total_amount || 0),
+    0
+  )
 
-  // Fetch or generate timeline for selected customer
-  const activeCustomerHistory = MOCK_CUSTOMER_HISTORY[selectedCustomerId] || [
-    { date: '2023-10-24', type: 'Delivery', title: 'Block Ice Delivery', amount: -1250.00, details: '10x 10kg Blocks • INV #20394', status: 'Delivered' },
-    { date: '2023-10-20', type: 'Payment', title: 'Account Payment', amount: 5000.00, details: 'Check Payment • REF #5521', status: 'Processed' },
-    { date: '2023-10-15', type: 'Delivery', title: 'Tube Ice Delivery', amount: -850.00, details: '25x 2kg Packets • INV #20355', status: 'Delivered' }
-  ]
+  // Real transaction timeline for selected customer
+  const activeCustomerHistory = selectedCustomerSales.map(s => ({
+    date: s.date,
+    type: s.payment_status === 'Paid' ? 'Payment' : 'Delivery',
+    title: `Ice Supply (${s.unit_type})`,
+    amount: s.payment_status === 'Paid' ? parseFloat(s.total_amount || 0) : -parseFloat(s.total_amount || 0),
+    details: `${Math.round(s.quantity)} ${s.unit_type} @ ${formatCurrency(s.unit_price)} • INV #${s.id}`,
+    status: s.payment_status
+  }))
 
   // Render individual views
   if (view === 'splash') {
@@ -1497,7 +1596,7 @@ function App() {
           </footer>
         </main>
 
-        {customAlert && (
+      {customAlert && (
           <div className="modal-overlay" style={{ zIndex: 10000, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <div className="glass-card" style={{
               maxWidth: '400px',
@@ -1663,7 +1762,7 @@ function App() {
                   }}
                   onClick={() => {
                     setIsProfileDropdownOpen(false);
-                    alert('Profile settings console is under development.');
+                    openSettingsModal('profile');
                   }}
                 >
                   <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>manage_accounts</span>
@@ -1688,7 +1787,7 @@ function App() {
                   }}
                   onClick={() => {
                     setIsProfileDropdownOpen(false);
-                    alert('Frozen True Settings Console. Version 2.0.4-Fidelity.');
+                    openSettingsModal('system');
                   }}
                 >
                   <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>settings</span>
@@ -1753,7 +1852,7 @@ function App() {
         </nav>
         <div className="sidebar-divider"></div>
         <div style={{ marginTop: 'auto' }}>
-          <button className="sidebar-item" onClick={() => alert('Frozen True Settings Console. Version 2.0.4-Fidelity.')}>
+          <button className="sidebar-item" onClick={() => openSettingsModal('system')}>
             <span className="material-symbols-outlined">settings</span>
             <span>Settings</span>
           </button>
@@ -1792,7 +1891,9 @@ function App() {
                   <div className="metric-card">
                     <div className="metric-header">
                       <span className="font-label-md text-outline">TOTAL EXPENSES</span>
-                      <span className="metric-growth-badge positive" style={{ backgroundColor: 'var(--outline-variant)', color: 'var(--on-surface)' }}>+4.2%</span>
+                      <span className="metric-growth-badge positive" style={{ backgroundColor: 'var(--outline-variant)', color: 'var(--on-surface)' }}>
+                        {metrics.expenses_growth_percentage >= 0 ? '+' : ''}{metrics.expenses_growth_percentage || 0}%
+                      </span>
                     </div>
                     <div className="metric-value">{formatCurrency(metrics.total_expenses_current_month)}</div>
                     <a href="#" onClick={(e) => { e.preventDefault(); setActiveTab('expenses'); }} style={{ fontSize: '13px', color: 'var(--primary)', display: 'flex', alignItems: 'center', gap: '4px', textDecoration: 'none' }}>
@@ -1821,7 +1922,9 @@ function App() {
                   <div className="metric-header">
                     <span className="font-label-md text-outline" style={{ color: 'green' }}>NET PROFIT</span>
                     <span className="metric-growth-badge positive" style={{ backgroundColor: 'rgba(16,185,129,0.1)', color: 'green' }}>
-                      {((metrics.total_revenue_current_month - metrics.total_expenses_current_month) / metrics.total_revenue_current_month * 100).toFixed(1)}% Margin
+                      {metrics.total_revenue_current_month > 0
+                        ? (((metrics.total_revenue_current_month - metrics.total_expenses_current_month) / metrics.total_revenue_current_month) * 100).toFixed(1)
+                        : '0.0'}% Margin
                     </span>
                   </div>
                   <div className="metric-value" style={{ color: 'green' }}>
@@ -2609,7 +2712,9 @@ function App() {
                     }}></div>
                     <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent flex flex-col justify-end p-sm" style={{ padding: '16px', position: 'absolute', bottom: 0, left: 0, right: 0 }}>
                       <span className="font-label-md text-primary-fixed-dim uppercase tracking-widest" style={{ fontSize: '10px', color: '#cfe5ff' }}>Network Overview</span>
-                      <h4 className="text-white font-headline-md text-body-lg font-bold" style={{ color: '#ffffff', fontSize: '18px', marginTop: '4px' }}>24 Active Partners</h4>
+                      <h4 className="text-white font-headline-md text-body-lg font-bold" style={{ color: '#ffffff', fontSize: '18px', marginTop: '4px' }}>
+                        {customers.length} {customers.length === 1 ? 'Active Partner' : 'Active Partners'}
+                      </h4>
                     </div>
                   </div>
                 </section>
@@ -2665,7 +2770,7 @@ function App() {
                     {selectedCustomer.total_outstanding_balance > 0 ? (
                       <p className="text-error" style={{ fontSize: '13px', display: 'flex', alignItems: 'center', gap: '4px', fontWeight: '500', marginTop: '8px' }}>
                         <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>warning</span>
-                        Overdue by 12 days
+                        Pending payment due
                       </p>
                     ) : (
                       <p style={{ fontSize: '13px', color: 'green', display: 'flex', alignItems: 'center', gap: '4px', fontWeight: '500', marginTop: '8px' }}>
@@ -2683,9 +2788,9 @@ function App() {
                         <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>trending_up</span>
                       </div>
                     </div>
-                    <div className="metric-value">{formatCurrency(selectedCustomer.total_outstanding_balance > 0 ? 284500.00 : 15200.00)}</div>
+                    <div className="metric-value">{formatCurrency(selectedCustomerLifetimeTotal)}</div>
                     <span style={{ fontSize: '13px', color: 'var(--on-surface-variant)', display: 'block', marginTop: '8px' }}>
-                      Total of {selectedCustomer.total_outstanding_balance > 0 ? '42' : '3'} invoices
+                      Total of {selectedCustomerSales.length} {selectedCustomerSales.length === 1 ? 'invoice' : 'invoices'}
                     </span>
                   </div>
 
@@ -2781,37 +2886,43 @@ function App() {
                     </div>
 
                     <div style={{ display: 'flex', flexDirection: 'column' }}>
-                      {activeCustomerHistory.map((item, idx) => (
-                        <div key={idx} style={{ padding: '20px', display: 'flex', alignItems: 'center', gap: '16px', borderBottom: idx < activeCustomerHistory.length - 1 ? '1px solid var(--outline-variant)' : 'none' }} className="hoverable">
-                          {/* Date Block */}
-                          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minWidth: '56px', padding: '6px 0', backgroundColor: 'var(--surface-container-high)', borderRadius: '8px' }}>
-                            <span className="font-label-md text-outline" style={{ fontSize: '9px', textTransform: 'uppercase' }}>
-                              {new Date(item.date).toLocaleDateString('en-US', { month: 'short' })}
-                            </span>
-                            <span style={{ fontSize: '18px', fontWeight: '700', color: 'var(--on-surface)' }}>
-                              {new Date(item.date).toLocaleDateString('en-US', { day: 'numeric' })}
-                            </span>
-                          </div>
-
-                          {/* Info Block */}
-                          <div style={{ flex: 1 }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                              <h4 style={{ fontSize: '14px', fontWeight: '700' }}>{item.title}</h4>
-                              <span style={{ fontFamily: 'var(--font-mono)', fontWeight: '700', color: item.amount < 0 ? 'var(--on-surface)' : 'green' }}>
-                                {item.amount < 0 ? `- ${formatCurrency(Math.abs(item.amount))}` : `+ ${formatCurrency(item.amount)}`}
+                      {activeCustomerHistory.length > 0 ? (
+                        activeCustomerHistory.map((item, idx) => (
+                          <div key={idx} style={{ padding: '20px', display: 'flex', alignItems: 'center', gap: '16px', borderBottom: idx < activeCustomerHistory.length - 1 ? '1px solid var(--outline-variant)' : 'none' }} className="hoverable">
+                            {/* Date Block */}
+                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minWidth: '56px', padding: '6px 0', backgroundColor: 'var(--surface-container-high)', borderRadius: '8px' }}>
+                              <span className="font-label-md text-outline" style={{ fontSize: '9px', textTransform: 'uppercase' }}>
+                                {new Date(item.date).toLocaleDateString('en-US', { month: 'short' })}
+                              </span>
+                              <span style={{ fontSize: '18px', fontWeight: '700', color: 'var(--on-surface)' }}>
+                                {new Date(item.date).toLocaleDateString('en-US', { day: 'numeric' })}
                               </span>
                             </div>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '4px', fontSize: '13px', color: 'var(--on-surface-variant)' }}>
-                              <span>{item.details}</span>
-                              <span className="font-label-md" style={{ fontSize: '9px', fontWeight: '700', padding: '2px 8px', borderRadius: '9999px', backgroundColor: item.type === 'Payment' ? 'rgba(34,197,94,0.1)' : 'var(--surface-container-highest)', color: item.type === 'Payment' ? 'green' : 'var(--primary)' }}>
-                                {item.status}
-                              </span>
-                            </div>
-                          </div>
 
-                          <span className="material-symbols-outlined text-outline">chevron_right</span>
+                            {/* Info Block */}
+                            <div style={{ flex: 1 }}>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                <h4 style={{ fontSize: '14px', fontWeight: '700' }}>{item.title}</h4>
+                                <span style={{ fontFamily: 'var(--font-mono)', fontWeight: '700', color: item.amount < 0 ? 'var(--on-surface)' : 'green' }}>
+                                  {item.amount < 0 ? `- ${formatCurrency(Math.abs(item.amount))}` : `+ ${formatCurrency(item.amount)}`}
+                                </span>
+                              </div>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '4px', fontSize: '13px', color: 'var(--on-surface-variant)' }}>
+                                <span>{item.details}</span>
+                                <span className="font-label-md" style={{ fontSize: '9px', fontWeight: '700', padding: '2px 8px', borderRadius: '9999px', backgroundColor: item.type === 'Payment' ? 'rgba(34,197,94,0.1)' : 'var(--surface-container-highest)', color: item.type === 'Payment' ? 'green' : 'var(--primary)' }}>
+                                  {item.status}
+                                </span>
+                              </div>
+                            </div>
+
+                            <span className="material-symbols-outlined text-outline">chevron_right</span>
+                          </div>
+                        ))
+                      ) : (
+                        <div style={{ padding: '32px', textAlign: 'center', color: 'var(--outline)', fontSize: '13px' }}>
+                          No transactions recorded yet for this customer.
                         </div>
-                      ))}
+                      )}
                     </div>
 
                     <div style={{ padding: '16px', display: 'flex', justifyContent: 'center', borderTop: '1px solid var(--outline-variant)' }}>
@@ -3705,8 +3816,8 @@ function App() {
                       <span className="material-symbols-outlined" style={{ fontSize: '28px', fontVariationSettings: '"FILL" 1' }}>ac_unit</span>
                     </div>
                     <div>
-                      <h2 style={{ fontSize: '24px', fontWeight: 'bold', color: 'var(--primary)', margin: 0, letterSpacing: '-0.02em' }}>FROZEN TRUE</h2>
-                      <span style={{ fontSize: '11px', color: 'var(--outline)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Ice Production &amp; Distribution</span>
+                      <h2 style={{ fontSize: '24px', fontWeight: 'bold', color: 'var(--primary)', margin: 0, letterSpacing: '-0.02em' }}>{systemSettings.companyName}</h2>
+                      <span style={{ fontSize: '11px', color: 'var(--outline)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{systemSettings.companyTagline}</span>
                     </div>
                   </div>
                   <div style={{ textAlign: 'right' }}>
@@ -3779,11 +3890,11 @@ function App() {
                 <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.8fr', gap: '32px', marginTop: '24px' }}>
                   <div style={{ fontSize: '11px', color: 'var(--outline)', border: '1px dashed var(--outline-variant)', borderRadius: '8px', padding: '12px' }}>
                     <strong style={{ display: 'block', color: 'var(--on-surface-variant)', fontSize: '12px', marginBottom: '6px' }}>Bank Wire Transfer Details:</strong>
-                    Bank Name: State Bank of India<br />
-                    Account Name: Frozen True Ice Logistics Pvt Ltd<br />
-                    Account Number: 39401239841<br />
-                    IFSC Code: SBIN0001042<br />
-                    Branch: Kozhikode Main Office, Kerala
+                    Bank Name: {systemSettings.bankName}<br />
+                    Account Name: {systemSettings.accountName}<br />
+                    Account Number: {systemSettings.accountNumber}<br />
+                    IFSC Code: {systemSettings.ifscCode}<br />
+                    Branch: {systemSettings.bankBranch}
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '13px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between' }}>
@@ -3825,6 +3936,278 @@ function App() {
                 Download PDF
               </button>
             </footer>
+          </div>
+        </div>
+      )}
+
+      {settingsModalOpen && (
+        <div className="modal-overlay">
+          <div className="modal-content" style={{ maxWidth: '540px' }}>
+            <header className="modal-header">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <span className="material-symbols-outlined text-primary">
+                  {settingsTab === 'profile' ? 'manage_accounts' : 'settings'}
+                </span>
+                <h3 style={{ fontSize: '20px' }}>
+                  {settingsTab === 'profile' ? 'Profile Settings' : 'System Settings'}
+                </h3>
+              </div>
+              <button className="modal-close-btn" onClick={() => setSettingsModalOpen(false)}>
+                <span className="material-symbols-outlined">close</span>
+              </button>
+            </header>
+
+            <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '16px', maxHeight: '75vh', overflowY: 'auto' }}>
+              <div className="segmented-control">
+                <button
+                  type="button"
+                  className={`segmented-tab ${settingsTab === 'profile' ? 'active' : ''}`}
+                  onClick={() => setSettingsTab('profile')}
+                >
+                  Profile Settings
+                </button>
+                <button
+                  type="button"
+                  className={`segmented-tab ${settingsTab === 'system' ? 'active' : ''}`}
+                  onClick={() => setSettingsTab('system')}
+                >
+                  System Settings
+                </button>
+              </div>
+
+              {settingsTab === 'profile' ? (
+                <form onSubmit={handleSaveProfileSettings} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px', borderRadius: '10px', backgroundColor: 'var(--surface-container-low)' }}>
+                    <img src="/profile_avatar.png" alt="Avatar" style={{ width: '44px', height: '44px', borderRadius: '50%', objectFit: 'cover' }} />
+                    <div>
+                      <div style={{ fontWeight: '700', fontSize: '15px' }}>{userProfile?.username || 'User'}</div>
+                      <div className="font-label-md text-outline" style={{ fontSize: '11px', textTransform: 'uppercase' }}>
+                        {userProfile?.role || 'Manager'} Account
+                      </div>
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                    <div className="filter-input-group">
+                      <label className="font-label-md text-on-surface-variant">Username *</label>
+                      <input
+                        type="text"
+                        value={profileUsername}
+                        onChange={(e) => setProfileUsername(e.target.value)}
+                        required
+                      />
+                    </div>
+                    <div className="filter-input-group">
+                      <label className="font-label-md text-on-surface-variant">Email</label>
+                      <input
+                        type="email"
+                        value={profileEmail}
+                        onChange={(e) => setProfileEmail(e.target.value)}
+                        placeholder="admin@frozentrue.com"
+                      />
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                    <div className="filter-input-group">
+                      <label className="font-label-md text-on-surface-variant">First Name</label>
+                      <input
+                        type="text"
+                        value={profileFirstName}
+                        onChange={(e) => setProfileFirstName(e.target.value)}
+                        placeholder="Optional"
+                      />
+                    </div>
+                    <div className="filter-input-group">
+                      <label className="font-label-md text-on-surface-variant">Last Name</label>
+                      <input
+                        type="text"
+                        value={profileLastName}
+                        onChange={(e) => setProfileLastName(e.target.value)}
+                        placeholder="Optional"
+                      />
+                    </div>
+                  </div>
+
+                  <div style={{ borderTop: '1px solid var(--outline-variant)', paddingTop: '12px', marginTop: '4px' }}>
+                    <span className="font-label-md text-outline" style={{ display: 'block', marginBottom: '10px' }}>
+                      CHANGE PASSWORD (OPTIONAL)
+                    </span>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                      <div className="filter-input-group">
+                        <label className="font-label-md text-on-surface-variant">Current Password</label>
+                        <input
+                          type="password"
+                          value={profileCurrentPassword}
+                          onChange={(e) => setProfileCurrentPassword(e.target.value)}
+                          placeholder="Enter current password to change"
+                        />
+                      </div>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                        <div className="filter-input-group">
+                          <label className="font-label-md text-on-surface-variant">New Password</label>
+                          <input
+                            type="password"
+                            value={profileNewPassword}
+                            onChange={(e) => setProfileNewPassword(e.target.value)}
+                            placeholder="Min 6 characters"
+                          />
+                        </div>
+                        <div className="filter-input-group">
+                          <label className="font-label-md text-on-surface-variant">Confirm New Password</label>
+                          <input
+                            type="password"
+                            value={profileConfirmPassword}
+                            onChange={(e) => setProfileConfirmPassword(e.target.value)}
+                            placeholder="Re-enter new password"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <button type="submit" className="btn btn-primary" style={{ width: '100%', padding: '12px', marginTop: '6px' }} disabled={profileSaving}>
+                    <span className="material-symbols-outlined">save</span>
+                    {profileSaving ? 'Saving...' : 'Save Profile Settings'}
+                  </button>
+                </form>
+              ) : (
+                <form onSubmit={handleSaveSystemSettings} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                    <div className="filter-input-group">
+                      <label className="font-label-md text-on-surface-variant">Monthly Expense Budget (₹)</label>
+                      <input
+                        type="number"
+                        min="1"
+                        step="0.01"
+                        value={draftBudget}
+                        onChange={(e) => setDraftBudget(e.target.value)}
+                        required
+                      />
+                    </div>
+                    <div className="filter-input-group">
+                      <label className="font-label-md text-on-surface-variant">Default Sales Unit</label>
+                      <select
+                        value={draftSystemSettings.defaultUnitType}
+                        onChange={(e) => setDraftSystemSettings({ ...draftSystemSettings, defaultUnitType: e.target.value })}
+                        style={{ padding: '10px 12px', borderRadius: '8px', border: '1px solid var(--outline-variant)', backgroundColor: 'var(--surface-container-low)' }}
+                      >
+                        <option value="Bags">Bags</option>
+                        <option value="Kg">Kg</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                    <div className="filter-input-group">
+                      <label className="font-label-md text-on-surface-variant">Default Chart Range</label>
+                      <select
+                        value={draftSystemSettings.defaultTrendRange}
+                        onChange={(e) => setDraftSystemSettings({ ...draftSystemSettings, defaultTrendRange: e.target.value })}
+                        style={{ padding: '10px 12px', borderRadius: '8px', border: '1px solid var(--outline-variant)', backgroundColor: 'var(--surface-container-low)' }}
+                      >
+                        <option value="Last 30 Days (Daily)">Last 30 Days (Daily)</option>
+                        <option value="Last Month (Weekly)">Last Month (Weekly)</option>
+                        <option value="Last 6 Months">Last 6 Months</option>
+                        <option value="Last Year (Monthly)">Last Year (Monthly)</option>
+                      </select>
+                    </div>
+                    <div className="filter-input-group">
+                      <label className="font-label-md text-on-surface-variant">Default Hub Location</label>
+                      <input
+                        type="text"
+                        value={draftSystemSettings.defaultLocation}
+                        onChange={(e) => setDraftSystemSettings({ ...draftSystemSettings, defaultLocation: e.target.value })}
+                      />
+                    </div>
+                  </div>
+
+                  {userProfile?.role === 'manager' && (
+                    <div style={{ borderTop: '1px solid var(--outline-variant)', paddingTop: '12px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                      <span className="font-label-md text-outline">INVOICE &amp; COMPANY DETAILS</span>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                        <div className="filter-input-group">
+                          <label className="font-label-md text-on-surface-variant">Company Name</label>
+                          <input
+                            type="text"
+                            value={draftSystemSettings.companyName}
+                            onChange={(e) => setDraftSystemSettings({ ...draftSystemSettings, companyName: e.target.value })}
+                          />
+                        </div>
+                        <div className="filter-input-group">
+                          <label className="font-label-md text-on-surface-variant">Tagline</label>
+                          <input
+                            type="text"
+                            value={draftSystemSettings.companyTagline}
+                            onChange={(e) => setDraftSystemSettings({ ...draftSystemSettings, companyTagline: e.target.value })}
+                          />
+                        </div>
+                      </div>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                        <div className="filter-input-group">
+                          <label className="font-label-md text-on-surface-variant">Bank Name</label>
+                          <input
+                            type="text"
+                            value={draftSystemSettings.bankName}
+                            onChange={(e) => setDraftSystemSettings({ ...draftSystemSettings, bankName: e.target.value })}
+                          />
+                        </div>
+                        <div className="filter-input-group">
+                          <label className="font-label-md text-on-surface-variant">Account Number</label>
+                          <input
+                            type="text"
+                            value={draftSystemSettings.accountNumber}
+                            onChange={(e) => setDraftSystemSettings({ ...draftSystemSettings, accountNumber: e.target.value })}
+                          />
+                        </div>
+                      </div>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                        <div className="filter-input-group">
+                          <label className="font-label-md text-on-surface-variant">IFSC Code</label>
+                          <input
+                            type="text"
+                            value={draftSystemSettings.ifscCode}
+                            onChange={(e) => setDraftSystemSettings({ ...draftSystemSettings, ifscCode: e.target.value })}
+                          />
+                        </div>
+                        <div className="filter-input-group">
+                          <label className="font-label-md text-on-surface-variant">Branch</label>
+                          <input
+                            type="text"
+                            value={draftSystemSettings.bankBranch}
+                            onChange={(e) => setDraftSystemSettings({ ...draftSystemSettings, bankBranch: e.target.value })}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  <div style={{ borderTop: '1px solid var(--outline-variant)', paddingTop: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                    <div style={{ fontSize: '12px', color: 'var(--outline)' }}>
+                      Frozen True v2.0.4 • Status:{' '}
+                      <strong style={{ color: serverHealthStatus === 'online' ? 'green' : serverHealthStatus === 'error' ? 'var(--error)' : 'var(--on-surface-variant)' }}>
+                        {serverHealthStatus === 'checking' ? 'Checking...' : serverHealthStatus === 'online' ? 'Connected' : serverHealthStatus === 'error' ? 'Offline' : 'Ready'}
+                      </strong>
+                    </div>
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      <button type="button" className="btn btn-outline" style={{ padding: '6px 12px', fontSize: '12px' }} onClick={handleCheckServerHealth}>
+                        Check Connection
+                      </button>
+                      {userProfile?.role === 'manager' && (
+                        <a href="/admin/" target="_blank" rel="noreferrer" className="btn btn-outline" style={{ padding: '6px 12px', fontSize: '12px', textDecoration: 'none' }}>
+                          Django Admin
+                        </a>
+                      )}
+                    </div>
+                  </div>
+
+                  <button type="submit" className="btn btn-primary" style={{ width: '100%', padding: '12px' }}>
+                    <span className="material-symbols-outlined">save</span>
+                    Save System Settings
+                  </button>
+                </form>
+              )}
+            </div>
           </div>
         </div>
       )}

@@ -10,6 +10,7 @@ from .views import (
     LoginView,
     LogoutView,
     CurrentUserView,
+    ProfileSettingsView,
     HealthCheckView
 )
 
@@ -32,5 +33,6 @@ urlpatterns = [
     path('login/', LoginView.as_view(), name='api-login'),
     path('logout/', LogoutView.as_view(), name='api-logout'),
     path('current-user/', CurrentUserView.as_view(), name='api-current-user'),
+    path('profile/', ProfileSettingsView.as_view(), name='api-profile'),
     path('health/', HealthCheckView.as_view(), name='api-health'),
 ]

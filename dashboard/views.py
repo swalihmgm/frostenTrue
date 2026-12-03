@@ -1,4 +1,6 @@
 from django.shortcuts import render
+from django.contrib.auth import update_session_auth_hash
+from django.contrib.auth.models import User
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import ensure_csrf_cookie
 from rest_framework import viewsets, filters, status
@@ -405,6 +407,8 @@ class LoginView(APIView):
             return Response({
                 'username': user.username,
                 'email': user.email,
+                'first_name': user.first_name,
+                'last_name': user.last_name,
                 'role': role,
                 'customer_id': customer_id
             }, status=status.HTTP_200_OK)
@@ -436,10 +440,63 @@ class CurrentUserView(APIView):
             return Response({
                 'username': user.username,
                 'email': user.email,
+                'first_name': user.first_name,
+                'last_name': user.last_name,
                 'role': role,
                 'customer_id': customer_id
             }, status=status.HTTP_200_OK)
         return Response({'detail': 'Not authenticated'}, status=status.HTTP_401_UNAUTHORIZED)
+
+
+class ProfileSettingsView(APIView):
+    """
+    API endpoint allowing the authenticated user to update their profile details and password.
+    """
+    def patch(self, request):
+        user = request.user
+        if not user or not user.is_authenticated:
+            return Response({'detail': 'Not authenticated'}, status=status.HTTP_401_UNAUTHORIZED)
+
+        data = request.data
+        new_username = data.get('username')
+        if new_username is not None:
+            new_username = new_username.strip()
+            if not new_username:
+                return Response({'detail': 'Username cannot be empty.'}, status=status.HTTP_400_BAD_REQUEST)
+            if User.objects.filter(username=new_username).exclude(pk=user.pk).exists():
+                return Response({'detail': 'That username is already taken.'}, status=status.HTTP_400_BAD_REQUEST)
+            user.username = new_username
+
+        if 'email' in data:
+            user.email = (data.get('email') or '').strip()
+        if 'first_name' in data:
+            user.first_name = (data.get('first_name') or '').strip()
+        if 'last_name' in data:
+            user.last_name = (data.get('last_name') or '').strip()
+
+        new_password = data.get('new_password')
+        if new_password:
+            current_password = data.get('current_password') or ''
+            if not user.check_password(current_password):
+                return Response({'detail': 'Current password is incorrect.'}, status=status.HTTP_400_BAD_REQUEST)
+            if len(new_password) < 6:
+                return Response({'detail': 'New password must be at least 6 characters.'}, status=status.HTTP_400_BAD_REQUEST)
+            user.set_password(new_password)
+
+        user.save()
+        if new_password:
+            update_session_auth_hash(request, user)
+
+        role = 'manager' if (user.is_staff or user.is_superuser) else 'customer'
+        customer_id = user.customer.id if hasattr(user, 'customer') else None
+        return Response({
+            'username': user.username,
+            'email': user.email,
+            'first_name': user.first_name,
+            'last_name': user.last_name,
+            'role': role,
+            'customer_id': customer_id
+        }, status=status.HTTP_200_OK)
 
 
 class HealthCheckView(APIView):

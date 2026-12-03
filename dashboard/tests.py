@@ -247,3 +247,30 @@ class DashboardAPITests(APITestCase):
         self.assertEqual(patch_resp.status_code, status.HTTP_200_OK)
         self.sale1.refresh_from_db()
         self.assertEqual(self.sale1.payment_status, 'Paid')
+
+    def test_profile_settings_update_and_password_change(self):
+        self.client.force_authenticate(user=None)
+        profile_url = reverse('api-profile')
+        unauth = self.client.patch(profile_url, {'username': 'Frozen'}, format='json')
+        self.assertEqual(unauth.status_code, status.HTTP_401_UNAUTHORIZED)
+
+        self.client.force_authenticate(user=self.manager_user)
+        bad_pw = self.client.patch(profile_url, {
+            'current_password': 'wrong',
+            'new_password': 'newpassword123'
+        }, format='json')
+        self.assertEqual(bad_pw.status_code, status.HTTP_400_BAD_REQUEST)
+
+        ok = self.client.patch(profile_url, {
+            'username': 'Frozen',
+            'email': 'frozen@frozentrue.com',
+            'first_name': 'Frozen',
+            'last_name': 'Manager',
+            'current_password': 'adminpassword',
+            'new_password': 'frozen@alingal'
+        }, format='json')
+        self.assertEqual(ok.status_code, status.HTTP_200_OK)
+        self.assertEqual(ok.data['username'], 'Frozen')
+        self.manager_user.refresh_from_db()
+        self.assertEqual(self.manager_user.username, 'Frozen')
+        self.assertTrue(self.manager_user.check_password('frozen@alingal'))

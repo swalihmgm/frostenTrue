@@ -175,9 +175,3 @@ npm run build
    - `DJANGO_SECRET_KEY` — Strong random secret key
    - `DEBUG` — `False`
 4. Run `python manage.py migrate` against `DATABASE_URL` and create your initial manager user via `createsuperuser`.
-
----
-
-## 📄 License
-
-This project is part of my personal software engineering portfolio. Built by **[swalihmgm](https://github.com/swalihmgm)**.

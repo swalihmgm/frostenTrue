@@ -7,14 +7,16 @@ env/
 *.sqlite3
 db.sqlite3
 *.log
+staticfiles/
+Frozen_True_User_Guide_Malayalam.pdf
 
 # Node / Frontend
 node_modules/
 dist/
 build/
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
 
 # IDEs
 .vscode/
